@@ -122,9 +122,9 @@
       /* Text between the chrome branches */
       .story{position:absolute;inset:0;z-index:2;pointer-events:none;color:#fff}
       .star{position:absolute;left:50%;top:16svh;width:min(24svh,42vw);aspect-ratio:1;translate:-50% 0;opacity:0;filter:drop-shadow(0 14px 26px #060a2a80)}
-      .window{position:absolute;left:0;right:0;top:27svh;bottom:11svh;padding-bottom:3svh;display:grid;align-items:center;--veil:linear-gradient(#000 92%,transparent);-webkit-mask-image:var(--veil);mask-image:var(--veil)}
+      .window{position:absolute;left:0;right:0;top:27svh;bottom:11svh;padding-bottom:3svh;display:grid;align-items:center}
       /* Poster setting: torn lines around one very large word */
-      .columns{width:min(52vw,1100px);margin:auto;will-change:transform;--t:clamp(12px,.84vw,16px)}
+      .columns{width:min(52vw,1100px);margin:auto;will-change:transform,filter,opacity;--t:clamp(12px,.84vw,16px)}
       .columns span{display:inline-block}
       .lines{position:relative;height:calc(var(--rows)*var(--t)*1.16);font-size:var(--t);line-height:1.16;color:var(--ink);text-transform:uppercase;letter-spacing:-.015em}
       .lines p{position:absolute;margin:0;left:calc(var(--x)*1%);top:calc(var(--y)*var(--t)*1.16);white-space:nowrap}
@@ -304,15 +304,15 @@
     </dialog>
   </div>
   </main>
-  <script src="journey.js?v=26c9ed20"></script>
-  <script src="garden.js?v=26c9ed20"></script>
-  <script src="ocean.js?v=26c9ed20"></script>
-  <script src="lens.js?v=26c9ed20"></script>
-  <script src="meadow.js?v=26c9ed20"></script>
-  <script src="ornament.js?v=26c9ed20"></script>
-  <script src="frame.js?v=26c9ed20"></script>
-  <script src="star.js?v=26c9ed20"></script>
-  <script src="player.js?v=26c9ed20"></script>
+  <script src="journey.js?v=8674c713"></script>
+  <script src="garden.js?v=8674c713"></script>
+  <script src="ocean.js?v=8674c713"></script>
+  <script src="lens.js?v=8674c713"></script>
+  <script src="meadow.js?v=8674c713"></script>
+  <script src="ornament.js?v=8674c713"></script>
+  <script src="frame.js?v=8674c713"></script>
+  <script src="star.js?v=8674c713"></script>
+  <script src="player.js?v=8674c713"></script>
 <script>
 (()=>{
   const $=id=>document.getElementById(id);

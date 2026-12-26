@@ -334,19 +334,27 @@ function createLens(scene,garden) {
     g.drawImage(item.c,x+dx,y+dy,item.width*k,item.height*k);
   }
   // Lettering melts: its copies drift apart and thin out like ink in water.
+  // They are added up on a sheet of their own, each with an equal share of the
+  // ink, so the fade of the script line survives from the very first frame.
+  const ink=document.createElement('canvas'),blot=ink.getContext('2d');
   function melt(item,k,shift,t,turn) {
     if(t>=1 || !item) return;
     if(t<=0) return put(item,k,shift);
-    const copies=18,ink=(1-t)**1.8,spread=t*t*h*.11;
-    g.save();
-    g.globalAlpha=1-(1-ink)**(1/(copies*.62));
+    const copies=14,spread=t*t*h*.11,pad=spread*1.6+4,size=scale*.75;
+    const [dx,dy]=item.el.parallax || [0,0];
+    const x=w*.5+(item.x-w*.5)*k+dx,y=h*(.42+shift)+(item.y-h*.42)*k+dy;
+    ink.width=Math.ceil((item.width*k*1.05+2*pad)*size);
+    ink.height=Math.ceil((item.height*k*1.05+2*pad)*size);
+    blot.scale(size,size);
+    blot.globalCompositeOperation='lighter';
+    blot.globalAlpha=1/copies;
     for(let i=0;i<copies;i++) {
-      const a=i*2.4+turn,r=spread*sqrt((i+.4)/copies);
-      g.save();
-      g.translate(Math.cos(a)*r*1.5,Math.sin(a)*r-t*h*.07);
-      put(item,k*(1+t*.05*(i/copies)),shift);
-      g.restore();
+      const a=i*2.4+turn,r=spread*sqrt((i+.4)/copies),grow=k*(1+t*.05*(i/copies));
+      blot.drawImage(item.c,pad+Math.cos(a)*r*1.5,pad+Math.sin(a)*r,item.width*grow,item.height*grow);
     }
+    g.save();
+    g.globalAlpha=(1-t)**1.8;
+    g.drawImage(ink,x-pad,y-pad-t*h*.07,ink.width/size,ink.height/size);
     g.restore();
   }
   function leaving(item,x,y) {

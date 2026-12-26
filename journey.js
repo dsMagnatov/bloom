@@ -2,7 +2,7 @@
 
 // The page is one pinned scene and the scroll bar is its timeline:
 // the garden leaves in three moves, chrome grows in from every side, the text
-// rises, rests in the middle and dissolves, then everything runs back and the music player opens.
+// condenses, rests and dissolves, then everything runs back and the music player opens.
 const journey=(()=>{
   const {min,max,exp,abs}=Math;
   const track=document.querySelector('.journey'),scene=document.querySelector('.meadow');
@@ -14,29 +14,16 @@ const journey=(()=>{
   const smooth=x=>x*x*(3-2*x);
   // Slow to leave, quick through the middle, soft at the end.
   const glide=x=>x<.5 ? 4*x**3 : 1-(-2*x+2)**3/2;
-  // In screens of scrolling: the text rises, rests, and dissolves before END.
-  const TEXT=2.2,RISE=1,REST=.95,FADE=.8,END=TEXT+RISE+REST+FADE;
+  // In screens of scrolling: the text condenses, rests, and dissolves before END.
+  const TEXT=2.2,RISE=.9,REST=.95,FADE=.8,END=TEXT+RISE+REST+FADE;
   let view=1,goal=0,at=-1;
-  // Words dissolve one by one, in a scattered order.
-  const words=[];
-  words.push(...columns.querySelectorAll('h2 span'));
-  for(const el of columns.querySelectorAll('p')) {
-    el.innerHTML=el.textContent.trim().split(/\s+/).map(word=>'<span>'+word+'</span>').join(' ');
-    words.push(...el.children);
+  // The same ink-in-water look as the headline: k=0 is sharp, k=1 is gone.
+  // The text condenses out of the haze from below and leaves upwards.
+  function dissolve(k,side) {
+    columns.style.opacity=((1-k)**1.8).toFixed(3);
+    columns.style.filter=k ? 'blur('+(k*k*view*.05).toFixed(2)+'px)' : '';
+    columns.style.transform='translate3d(0,'+(side*k*view*.07).toFixed(1)+'px,0)';
   }
-  const order=words.map((_,i)=>(i*.618034)%1);
-  let faded=-1;
-  function dissolve(k) {
-    if(k===faded) return;
-    faded=k;
-    words.forEach((word,i)=>{
-      const x=smooth(clamp((k-order[i]*.55)/.45));
-      word.style.opacity=x ? (1-x).toFixed(3) : '';
-      word.style.filter=x ? 'blur('+(x*9).toFixed(1)+'px)' : '';
-      word.style.translate=x ? '0 '+(-x*22).toFixed(1)+'px' : '';
-    });
-  }
-
   const state={
     left:0,right:0,centre:0,near:0,ornaments:0,title:0,grow:0,
     // Which parts of the hills are still on stage?
@@ -101,9 +88,9 @@ const journey=(()=>{
     const inside=t>TEXT && t<END;
     show(story.querySelector('.window'),inside ? 1 : 0);
     if(inside) {
-      const left=(1-span(TEXT,TEXT+RISE,t))**3;
-      columns.style.transform='translate3d(0,'+(left*view*.66).toFixed(1)+'px,0)';
-      dissolve(span(END-FADE,END-.04,t));
+      const coming=1-smooth(span(TEXT,TEXT+RISE,t)),going=smooth(span(END-FADE,END-.04,t));
+      if(going) dissolve(going,-1);
+      else dissolve(coming,1);
     }
     const open=smooth(span(back+1.55,back+2.35,t));
     show(player,open);
