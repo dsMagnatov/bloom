@@ -3,11 +3,11 @@
 // Player for the three meditation tracks (original music, made for this page).
 (()=>{
   const tracks=[
-    {title:'Slow Tide',file:'music/slow-tide.mp3',length:160,note:'Warm chords over waves that rise for four and fall for six.',
+    {title:'Slow Tide',file:'music/slow-tide.mp3',length:160,note:'Warm chords over waves that rise for four and fall for six',
      bars:[5,41,81,62,98,70,84,62,45,56,67,58,55,62,67,50,47,43,42,55,57,41,31,60,61,58,81,73,73,48,50,87,87,85,68,73,52,52,56,46,57,56,67,56,32,39,56,58,56,44,48,51,72,58,63,90,76,56,27,61,81,69,70,99,82,58,55,49,52,53,24,5]},
-    {title:'Glass Garden',file:'music/glass-garden.mp3',length:168,note:'A few bells, a long echo, plenty of room between them.',
+    {title:'Glass Garden',file:'music/glass-garden.mp3',length:168,note:'A few bells, a long echo, plenty of room between them',
      bars:[5,51,84,88,86,76,73,68,69,76,65,68,54,62,57,67,67,57,50,57,67,66,71,66,52,75,80,77,79,88,65,50,67,70,65,66,55,62,59,57,66,63,51,58,55,65,66,68,50,99,83,76,79,71,48,49,61,70,68,68,43,64,64,61,72,57,37,52,60,49,26,5]},
-    {title:'Low Light',file:'music/low-light.mp3',length:176,note:'Deep drones and singing bowls for the end of the day.',
+    {title:'Low Light',file:'music/low-light.mp3',length:176,note:'Deep drones and singing bowls for the end of the day',
      bars:[5,57,75,57,42,65,70,79,68,62,58,75,82,92,76,75,80,80,76,46,71,90,77,50,81,91,71,53,41,71,78,66,61,77,84,70,41,43,80,82,79,64,82,82,67,53,52,68,76,82,93,99,72,81,59,49,60,73,69,66,57,77,66,55,36,47,54,63,70,51,35,6]}
   ];
   const root=document.querySelector('.player'),find=s=>root.querySelector(s);
@@ -71,7 +71,7 @@
     try { await audio.play(); }
     catch(error) {
       // A quick switch to another track interrupts the first request.
-      if(error.name!=='AbortError') find('.about').textContent='This track could not be played. Try another one.';
+      if(error.name!=='AbortError') find('.about').textContent='This track could not be played, try another one';
     }
     state();
   }

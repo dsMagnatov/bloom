@@ -32,7 +32,7 @@ function createLens(scene,garden) {
     precision highp float;
     varying vec2 q;
     uniform sampler2D garden,branches,times,swimmers;
-    uniform float grow,land,dive;
+    uniform float grow,land;
     uniform float aspect,waveTime,netTime,shaftTime;
     uniform float bend,zoom,swell,swellSize,net,netSize,air,shafts,shaftX,shaftWidth,tint,rim,split,light,colour;
     uniform vec3 water;
@@ -77,13 +77,13 @@ function createLens(scene,garden) {
       float luma=dot(c,vec3(.3,.59,.11));
       vec3 plain=c;
       c+=net*web*ground*(.10+.62*luma)*vec3(.92,1.,.80);
-      c+=air*haze*(1.-ground)*(1.-.55*dive)*.10*vec3(.85,1.,1.);
+      c+=air*haze*(1.-ground)*.10*vec3(.85,1.,1.);
 
       // Water absorbs red first: the rim and the deep turn to teal.
       float murk=clamp((.16+.62*r2*r2+.14*depth)*tint,0.,1.);
       // White lettering and polished chrome keep their own colour.
       murk*=1.-.75*smoothstep(.80,.98,min(c.r,min(c.g,c.b)));
-      c=mix(c,c*water+.14*(1.-.6*dive)*water*water,murk);
+      c=mix(c,c*water+.14*water*water,murk);
 
       // Sun shafts fan out from a point above the frame.
       vec2 d=vec2(p.x*aspect-shaftX,p.y+1.75);
@@ -91,7 +91,7 @@ function createLens(scene,garden) {
       float shaft=.5+.5*sin(a*13.+shaftTime*.23+1.2*sin(a*5.-shaftTime*.17));
       shaft*=.55+.45*sin(a*29.-shaftTime*.31);
       shaft=max(0.,shaft)*smoothstep(1.15,-1.,p.y);
-      c+=shafts*shaft*(1.-.45*dive)*.17*vec3(.86,1.,.98);
+      c+=shafts*shaft*.17*vec3(.86,1.,.98);
 
       // Light in the open water may glow, but never as white as the lettering.
       vec3 soft=.76+.13*(1.-exp(-max(c-.76,0.)/.13));
@@ -224,14 +224,14 @@ function createLens(scene,garden) {
         gl.texParameteri(gl.TEXTURE_2D,name,value);
     });
     plant();
-    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land','dive']) at[name]=gl.getUniformLocation(program,name);
+    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land']) at[name]=gl.getUniformLocation(program,name);
     return true;
   }
   const bent=!!gl && setup();
   scene.querySelector('header').before(bent ? canvas : flat);
 
   // Layers that never change are drawn once per size.
-  let sky,shade,deep,still=[];
+  let sky,shade,still=[];
   const find=name=>scene.querySelector(name);
   function layer(x,y,width,height,paint) {
     const c=document.createElement('canvas');
@@ -307,8 +307,6 @@ function createLens(scene,garden) {
         k.fill();
       }
     });
-    deep=g.createLinearGradient(0,0,0,h);
-    for(const [at,color] of [[0,'#0b1a48e8'],[.5,'#100f42f0'],[1,'#050a26f7']]) deep.addColorStop(at,color);
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
     still=[lettering(find('.caps'),false),lettering(find('.script'),true),
@@ -397,12 +395,6 @@ function createLens(scene,garden) {
       g.setTransform(scale,0,0,scale,0,0);
       g.drawImage(sky.c,0,0,sky.width,sky.height);
       const fit=look.titleSize*(w/h<.9 ? 1.08 : 1);
-      if(journey.dive>0) {
-        g.globalAlpha=journey.dive;
-        g.fillStyle=deep;
-        g.fillRect(0,0,w,h);
-        g.globalAlpha=1;
-      }
       melt(still[0],fit,look.titleY,journey.title,0);
       melt(still[1],fit,look.titleY,journey.title,1.1);
       const full=name=>{
@@ -439,7 +431,6 @@ function createLens(scene,garden) {
       gl.uniform1f(at.aspect,w/h);
       gl.uniform1f(at.grow,journey.grow);
       gl.uniform1f(at.land,journey.land);
-      gl.uniform1f(at.dive,journey.dive);
       gl.uniform3fv(at.water,look.water.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255));
       gl.drawArrays(gl.TRIANGLES,0,3);
       scene.classList.add('lensed');

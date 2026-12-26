@@ -37,7 +37,7 @@ const journey=(()=>{
   }
 
   const state={
-    left:0,right:0,centre:0,near:0,ornaments:0,title:0,dive:0,grow:0,
+    left:0,right:0,centre:0,near:0,ornaments:0,title:0,grow:0,
     // Which parts of the hills are still on stage?
     get land() {return 1-state.centre;},
     get resting() {return state.left+state.right+state.centre===0;},
@@ -90,7 +90,6 @@ const journey=(()=>{
     state.centre=glide(pass(1.02,2.05,.40,1.50));
     state.near=glide(pass(.50,1.50,.80,1.80));
     state.ornaments=glide(pass(.04,.95,1.30,2.25));
-    state.dive=smooth(pass(.55,2.05,.45,1.75));
     // The headline is replaced by the player, so it never comes back.
     state.title=smooth(span(.04,.78,t));
     state.grow=t<back-.3 ? smooth(span(1.25,3.05,t)) : 1-smooth(span(back,back+1.35,t));

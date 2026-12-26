@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#7fa3d8">
-  <title>Bloom — Less hurry. More bloom.</title>
+  <title>Bloom — Less hurry, more bloom</title>
   <link rel="icon" href="data:,">
   <style>
     body { margin: 0; background: #7fa3d8; }
@@ -125,8 +125,8 @@
       .window{position:absolute;left:0;right:0;top:41svh;bottom:11svh;padding-bottom:6svh;display:grid;align-items:center;--veil:linear-gradient(#000 90%,transparent);-webkit-mask-image:var(--veil);mask-image:var(--veil)}
       .columns{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,4.4vw,84px);width:min(47vw,900px);margin:auto;will-change:transform}
       .columns span{display:inline-block}
-      .columns h2{font-size:calc(clamp(34px,3.5vw,64px)*var(--fit,1));line-height:.98;margin:0 0 .5em;text-wrap:balance}
-      .columns p{font-weight:400;font-size:calc(clamp(15px,.84vw,16px)*var(--fit,1));line-height:1.5;margin:0 0 1em;text-wrap:pretty}
+      .columns h2{max-width:6.4em;font-size:calc(clamp(34px,3.5vw,64px)*var(--fit,1));line-height:.98;margin:0 0 .5em;text-wrap:balance}
+      .columns p{opacity:.8;font-weight:400;font-size:calc(clamp(15px,.84vw,16px)*var(--fit,1));line-height:1.5;margin:0 0 1em;text-wrap:pretty}
       .columns p:last-child{margin:0}
 
       /* Player in the place of the headline */
@@ -186,7 +186,7 @@
         .meadow{--thorn:min(45vw,28svh)}
         .copy{bottom:calc(var(--thorn)*.64)}.cross.low{bottom:calc(var(--thorn)*.64)}.wire{width:min(40.8vw,24svh)}
       }
-      @media(max-width:580px){.columns{grid-template-columns:1fr;gap:26px;width:66vw}.columns h2{font-size:calc(32px*var(--fit,1));margin-bottom:.3em}.columns p{font-size:calc(15px*var(--fit,1))}.columns p+p{display:none}.columns p:first-of-type{margin:0}.player{top:50%;width:calc(100vw - 58px);padding:20px 20px 10px}.cue{display:none}}
+      @media(max-width:580px){.columns{grid-template-columns:1fr;gap:26px;width:66vw}.columns h2{max-width:none;font-size:calc(32px*var(--fit,1));margin-bottom:.3em}.columns p{font-size:calc(15px*var(--fit,1))}.columns p+p{display:none}.columns p:first-of-type{margin:0}.player{top:50%;width:calc(100vw - 58px);padding:20px 20px 10px}.cue{display:none}}
       @media(max-width:580px) and (max-aspect-ratio:9/10){.cross.low{bottom:calc(var(--thorn)*.64 + 18px)}}
       @media(max-height:760px) and (min-aspect-ratio:1/1){.rhythm{display:none}}
       @media(max-height:560px){.cross,.rhythm,.burst,.spark,.tag,.copy,.sticker{display:none}}
@@ -200,9 +200,9 @@
       <i style="left:32%;top:29%;--size:16px"></i>
       <i style="left:55%;top:20%;--size:29px"></i><i style="left:56.8%;top:19%;--size:11px"></i>
     </div>
-    <h1 aria-label="Less hurry. More bloom.">
-      <div class="caps" data-depth="10" aria-hidden="true"><span>LESS HURRY.</span></div>
-      <div class="script" data-depth="20" aria-hidden="true"><span>More bloom.</span></div>
+    <h1 aria-label="Less hurry, more bloom">
+      <div class="caps" data-depth="10" aria-hidden="true"><span>LESS HURRY</span></div>
+      <div class="script" data-depth="20" aria-hidden="true"><span>More bloom</span></div>
     </h1>
     <canvas class="distant" aria-hidden="true"></canvas>
     <canvas class="hill" aria-hidden="true"></canvas>
@@ -224,9 +224,9 @@
       <span class="tag a">In for four</span>
       <span class="tag b">Out for six</span>
       <span class="cue" aria-hidden="true">Scroll</span>
-      <p class="copy a">Sit down for a minute. The work will still be there, and you will meet it softer.</p>
+      <p class="copy a">Sit down for a minute, the work will still be there and you will meet it softer</p>
       <svg class="cross low" viewBox="0 0 46 46" aria-hidden="true"><path d="M23 0v46M0 23h46"/><circle cx="23" cy="23" r="4.5"/></svg>
-      <p class="copy b">Hold a flower, then let it go. The water carries it up, and your breath can follow.</p>
+      <p class="copy b">Hold a flower, then let it go: the water carries it up and your breath can follow</p>
       <svg class="sticker" viewBox="0 0 76 36" aria-hidden="true"><path d="M8 0H70Q76 0 76 6V30Q76 36 70 36H6Q0 36 0 30V8ZM19 9a9 9 0 1 0 8.5 12Q31 18.6 33 20.6a5.6 5.6 0 0 0 10 0Q45 18.6 48.500 21a9 9 0 1 0 0-6Q45 17.400 43 15.400a5.600 5.600 0 0 0-10 0Q31 17.400 27.500 15A9 9 0 0 0 19 9Z"/></svg>
       <div class="strip" aria-hidden="true">
         <svg class="globe" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17"/><ellipse cx="18" cy="18" rx="8" ry="17"/><path d="M18 1v34M1 18h34M4 9.500h28M4 26.500h28"/></svg>
@@ -240,14 +240,14 @@
       <canvas class="star" aria-hidden="true"></canvas>
       <div class="window"><div class="columns">
         <section>
-          <h2>Nothing is due down here.</h2>
-          <p>On the surface everything arrives at once. A few metres below, the same light takes its time: it bends, it softens, and it lands where it lands.</p>
-          <p>Notice one thought, follow it for a moment, and let the current have it.</p>
+          <h2>Nothing is due down here</h2>
+          <p>On the surface everything arrives at once, but a few metres below the same light takes its time: it bends, it softens, and it lands where it lands</p>
+          <p>Notice one thought, follow it for a moment, and let the current have it</p>
         </section>
         <section>
-          <h2>Breathe like the tide.</h2>
-          <p>Breathe in for four counts and feel your ribs widen. Breathe out for six, a little longer than you think you need.</p>
-          <p>Then wait for the next wave instead of reaching for it. The garden is on its way back.</p>
+          <h2>Breathe like the tide</h2>
+          <p>Breathe in for four counts and feel your ribs widen, then breathe out for six, a little longer than you think you need</p>
+          <p>Wait for the next wave instead of reaching for it, the garden is on its way back</p>
         </section>
       </div></div>
     </div>
@@ -299,9 +299,9 @@
   const $=id=>document.getElementById(id);
   const modal=document.querySelector('dialog'),nav=$('nav'),menu=$('menu');
   const pages={
-    about:['The garden','<p>Bloom is a little garden for the space between tasks. Stay and watch the flowers drift, or take a guided breathing break.</p><button class="action" data-min="1">Take a break</button>'],
+    about:['The garden','<p>Bloom is a little garden for the space between tasks: stay and watch the flowers drift, or take a guided breathing break</p><button class="action" data-min="1">Take a break</button>'],
     sessions:['Choose your pause',[1,3,5].map((n,i)=>'<button class="option" data-min="'+n+'">'+['Quick reset','Gentle focus','Deep rest'][i]+'<span>'+n+' min</span></button>').join('')],
-    help:['How it works','<p>Move through the grass to part the blades. Drag a floating flower and release it to watch it rise.</p><p>During a break, breathe in as the circle grows and out as it shrinks. Follow your own pace whenever you like.</p><button class="action" data-view="sessions">Choose a practice</button>']
+    help:['How it works','<p>Move through the grass to part the blades, or drag a floating flower and release it to watch it rise</p><p>During a break, breathe in as the circle grows and out as it shrinks, or follow your own pace whenever you like</p><button class="action" data-view="sessions">Choose a practice</button>']
   };
   function toggle(open){
     nav.classList.toggle('open',open);
@@ -325,7 +325,7 @@
     const t=elapsed+(performance.now()-started)/1000;
     const left=Math.ceil(seconds-t);
     if(left<=0){
-      display('Welcome back','<p>Take one more breath at your own pace.</p><button class="action" data-view="home">Back to the garden</button>');
+      display('Welcome back','<p>Take one more breath at your own pace</p><button class="action" data-view="home">Back to the garden</button>');
       return;
     }
     const phase=t%10, inhale=phase<4;
@@ -373,7 +373,7 @@
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
-    }catch{display('Fullscreen unavailable','<p>Open the garden in a separate browser tab to use fullscreen.</p>')}
+    }catch{display('Fullscreen unavailable','<p>Open the garden in a separate browser tab to use fullscreen</p>')}
   };
   document.addEventListener('fullscreenchange',()=> $('expand').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Fullscreen'));
   // Filtered wind, generated locally on demand.
