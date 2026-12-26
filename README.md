@@ -29,6 +29,7 @@ Before committing a change to any script, run `./release.sh`. It renews the vers
 - `branches-*.webp` are the chrome branches. Each `-map.webp` stores when every pixel grows in.
 - `music/` holds three original ambient tracks, synthesized for this page.
 - `loader.js` shows the counting preloader and hands over to the scene.
+- `melt.js` dissolves the headline and the poster text like ink in water.
 - `ornament.js` moves the lettering and chrome layers with the pointer.
 - `chrome-thorn.webp` and `chrome-wire.webp` are pre-rendered chrome sculptures.
 

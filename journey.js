@@ -15,14 +15,14 @@ const journey=(()=>{
   // Slow to leave, quick through the middle, soft at the end.
   const glide=x=>x<.5 ? 4*x**3 : 1-(-2*x+2)**3/2;
   // In screens of scrolling: the text condenses, rests, and dissolves before END.
-  const TEXT=2.2,RISE=.9,REST=.95,FADE=.8,END=TEXT+RISE+REST+FADE;
+  const TEXT=2.2,RISE=1,REST=.9,FADE=.95,END=TEXT+RISE+REST+FADE;
   let view=1,goal=0,at=-1;
-  // The same ink-in-water look as the headline: k=0 is sharp, k=1 is gone.
-  // The text condenses out of the haze from below and leaves upwards.
-  function dissolve(k,side) {
-    columns.style.opacity=((1-k)**1.8).toFixed(3);
-    columns.style.filter=k ? 'blur('+(k*k*view*.05).toFixed(2)+'px)' : '';
-    columns.style.transform='translate3d(0,'+(side*k*view*.07).toFixed(1)+'px,0)';
+  // The poster text dissolves in place like the headline, see melt.js.
+  const poster=createPoster(columns);
+  if(poster) columns.style.opacity=0;
+  function dissolve(k) {
+    if(poster) poster.show(k);
+    else columns.style.opacity=((1-k)**1.6).toFixed(3);
   }
   const state={
     left:0,right:0,centre:0,near:0,ornaments:0,title:0,grow:0,
@@ -49,6 +49,7 @@ const journey=(()=>{
   }
   function measure() {
     view=scene.clientHeight || innerHeight;
+    if(poster) poster.measure(view);
     track.style.height=(END+3.2)*view+'px';
     at=-1;
     read();
@@ -74,7 +75,7 @@ const journey=(()=>{
     state.near=glide(pass(.50,1.50,.80,1.80));
     state.ornaments=glide(pass(.04,.95,1.30,2.25));
     // The headline is replaced by the player, so it never comes back.
-    state.title=smooth(span(.04,.78,t));
+    state.title=span(.03,.95,t);
     state.grow=t<back-.3 ? smooth(span(1.25,3.05,t)) : 1-smooth(span(back,back+1.35,t));
 
     // On a phone the player needs the room of the notes.
@@ -88,9 +89,8 @@ const journey=(()=>{
     const inside=t>TEXT && t<END;
     show(story.querySelector('.window'),inside ? 1 : 0);
     if(inside) {
-      const coming=1-smooth(span(TEXT,TEXT+RISE,t)),going=smooth(span(END-FADE,END-.04,t));
-      if(going) dissolve(going,-1);
-      else dissolve(coming,1);
+      const coming=1-span(TEXT,TEXT+RISE,t),going=span(END-FADE,END-.04,t);
+      dissolve(going || coming);
     }
     const open=smooth(span(back+1.55,back+2.35,t));
     show(player,open);

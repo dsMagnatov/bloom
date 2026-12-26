@@ -361,7 +361,7 @@ function createLens(scene,garden) {
     });
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
-    still=[soften(lettering(find('.caps'),false)),soften(lettering(find('.script'),true)),
+    still=[lettering(find('.caps'),false),lettering(find('.script'),true),
       sculpture(find('.thorn'),.012,0,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.015,.012,-4,10,8,'#6d3f7c4d')];
   }
   function resize() {
@@ -385,49 +385,19 @@ function createLens(scene,garden) {
     const x=w*.5+(item.x-w*.5)*k,y=h*(.42+shift)+(item.y-h*.42)*k;
     g.drawImage(item.c,x+dx,y+dy,item.width*k,item.height*k);
   }
-  // Lettering melts into haze. Three blurred copies are prepared in advance,
-  // each smaller than the last, and neighbours are blended: two small pictures
-  // per frame, whatever the strength of the blur.
-  const HAZE=[0,.006,.018,.05];
-  function soften(item) {
-    item.levels=HAZE.map((part,i)=>{
-      if(!i) return item;
-      const radius=part*h,pad=radius*2.6,size=1/2**i;
-      const c=document.createElement('canvas'),k=c.getContext('2d');
-      const width=item.width+2*pad,height=item.height+2*pad;
-      c.width=Math.ceil(width*size);
-      c.height=Math.ceil(height*size);
-      if('filter' in k) {
-        k.filter='blur('+radius*size+'px)';
-        k.drawImage(item.c,pad*size,pad*size,item.width*size,item.height*size);
-      } else {
-        // Without canvas filters, shrinking and enlarging does the same job.
-        const tiny=document.createElement('canvas'),m=tiny.getContext('2d');
-        const shrink=1/max(2,radius*1.3);
-        tiny.width=max(2,Math.ceil(width*shrink));
-        tiny.height=max(2,Math.ceil(height*shrink));
-        m.imageSmoothingQuality='high';
-        m.drawImage(item.c,pad*shrink,pad*shrink,item.width*shrink,item.height*shrink);
-        k.imageSmoothingQuality='high';
-        k.drawImage(tiny,0,0,c.width,c.height);
-      }
-      return {c,el:item.el,x:item.x-pad,y:item.y-pad,width,height};
-    });
-    return item;
-  }
-  function melt(item,k,shift,t) {
+  // Both lines of the headline dissolve in place, see melt.js.
+  const melters=[0,1].map(()=>{
+    const c=document.createElement('canvas');
+    return {c,paint:createMelter(c)};
+  });
+  function melt(item,k,shift,t,line) {
     if(t>=1 || !item) return;
     if(t<=0) return put(item,k,shift);
-    const haze=t*t*HAZE[3],ink=(1-t)**1.8;
-    let i=0;
-    while(i<2 && haze>HAZE[i+1]) i++;
-    const mix=min(1,(haze-HAZE[i])/(HAZE[i+1]-HAZE[i]));
+    const {c,paint}=melters[line];
+    if(paint && paint(item.c,h*scale/k,t)) return put({...item,c},k,shift);
     g.save();
-    g.translate(0,-t*h*.07);
-    g.globalAlpha=ink*(1-mix);
-    put(item.levels[i],k,shift);
-    g.globalAlpha=ink*mix;
-    put(item.levels[i+1],k,shift);
+    g.globalAlpha=(1-t)**1.6;
+    put(item,k,shift);
     g.restore();
   }
   function leaving(item,x,y) {
@@ -477,8 +447,8 @@ function createLens(scene,garden) {
       g.setTransform(scale,0,0,scale,0,0);
       g.drawImage(sky.c,0,0,sky.width,sky.height);
       const fit=look.titleSize*(w/h<.9 ? 1.08 : 1);
-      melt(still[0],fit,look.titleY,journey.title);
-      melt(still[1],fit,look.titleY,journey.title);
+      melt(still[0],fit,look.titleY,journey.title,0);
+      melt(still[1],fit,look.titleY,journey.title,1);
       const full=name=>{
         const c=find(name);
         if(c.width && c.height) g.drawImage(c,0,0,w,h);
