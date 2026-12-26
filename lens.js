@@ -5,11 +5,11 @@
 // moving water, caustic light and sun shafts. Without WebGL (or on a device
 // that cannot keep up) the ordinary flat page stays visible.
 const lensLook={
-  bend:.38, zoom:.985, titleSize:.92, titleY:0,
-  swell:1, swellSize:1, swellSpeed:1,
-  net:1, netSize:1, netSpeed:1, air:1,
-  shafts:1, shaftSpeed:1, shaftX:-.35, shaftWidth:1,
-  tint:1, water:'#80dbf2', rim:.42, split:.38, light:1, colour:1
+  bend:.204, zoom:.997, titleSize:.725, titleY:-.034,
+  swell:1.07, swellSize:1.42, swellSpeed:1.2,
+  net:.95, netSize:1, netSpeed:1, air:3.06,
+  shafts:.78, shaftSpeed:3.77, shaftX:-2, shaftWidth:1.31,
+  tint:1.01, water:'#80dbf2', rim:.55, split:1.415, light:1.02, colour:1
 };
 
 function createLens(scene) {
@@ -72,6 +72,7 @@ function createLens(scene) {
       float web=caustic(floorAt*.8/netSize,netTime*.42+20.);
       float haze=caustic(vec2(s.x*aspect,s.y)*.36/netSize+.2,netTime*.30+7.);
       float luma=dot(c,vec3(.3,.59,.11));
+      vec3 plain=c;
       c+=net*web*ground*(.10+.62*luma)*vec3(.92,1.,.80);
       c+=air*haze*(1.-ground)*.10*vec3(.85,1.,1.);
 
@@ -88,6 +89,12 @@ function createLens(scene) {
       shaft*=.55+.45*sin(a*29.-shaftTime*.31);
       shaft=max(0.,shaft)*smoothstep(1.15,-1.,p.y);
       c+=shafts*shaft*.17*vec3(.86,1.,.98);
+
+      // Light in the open water may glow, but never as white as the lettering.
+      vec3 soft=.76+.13*(1.-exp(-max(c-.76,0.)/.13));
+      vec3 held=mix(c,soft,step(.76,c));
+      float ink=smoothstep(.86,.97,min(plain.r,min(plain.g,plain.b)));
+      c=mix(c,held*vec3(.97,.97,1.05),(1.-ground)*(1.-ink));
 
       c*=1.-rim*smoothstep(.45,1.05,r2);
       c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,colour)*light;
@@ -186,7 +193,7 @@ function createLens(scene) {
     if(!w) return;
     sky=layer(0,0,w,h,k=>{
       const ramp=k.createLinearGradient(0,0,0,h);
-      for(const [at,color] of [[0,'#dfe8f2'],[.18,'#e1d7ea'],[.38,'#e3c2e0'],[.64,'#e6a7d1'],[.88,'#e986b8']])
+      for(const [at,color] of [[0,'#7fa3d8'],[.18,'#a5b2e2'],[.38,'#cfb8e4'],[.64,'#e6a7d1'],[.88,'#e986b8']])
         ramp.addColorStop(at,color);
       k.fillStyle=ramp;
       k.fillRect(0,0,w,h);
@@ -202,7 +209,7 @@ function createLens(scene) {
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
     still=[lettering(find('.caps'),false),lettering(find('.script'),true),
-      sculpture(find('.thorn'),.035,-.02,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.02,.02,-4,10,8,'#6d3f7c4d')];
+      sculpture(find('.thorn'),.02,-.02,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.015,.012,-4,10,8,'#6d3f7c4d')];
   }
   function resize() {
     w=scene.clientWidth;
@@ -259,7 +266,7 @@ function createLens(scene) {
       const now=performance.now();
       g.setTransform(scale,0,0,scale,0,0);
       g.drawImage(sky.c,0,0,sky.width,sky.height);
-      const fit=look.titleSize*(w/h<.9 ? .83 : 1);
+      const fit=look.titleSize*(w/h<.9 ? 1.08 : 1);
       put(still[0],fit,look.titleY);
       put(still[1],fit,look.titleY);
       for(const name of ['.distant','.hill','.currents','.blooms']) {

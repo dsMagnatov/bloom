@@ -21,6 +21,7 @@ Open [Bloom](http://127.0.0.1:3000/). The site is static and requires no build s
 - `garden.js` draws the hills and plants and handles pointer interaction.
 - `ocean.js` simulates the bubbles and wakes.
 - `lens.js` flattens the layers and shows them through an underwater fisheye lens.
+- `frame.js` draws the white frame around the menu and the barcode.
 - `ornament.js` moves the lettering and chrome layers with the pointer.
 - `chrome-thorn.webp` and `chrome-wire.webp` are pre-rendered chrome sculptures.
 

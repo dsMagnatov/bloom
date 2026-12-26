@@ -630,8 +630,6 @@
   const garden=createGarden(hill,scene.querySelector('.near'),randomSource,makeBlossom);
   const currents=createCurrents(ctx,randomSource,garden);
   const lens=createLens(scene);
-  // For the temporary tuning panel.
-  scene.lens=lens;
   let swimmers=[], drag=null, hover=null, brushPoint=null;
   function drawScene(seconds) {
     const phase=TAU*seconds/loopSeconds;
