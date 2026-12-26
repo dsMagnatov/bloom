@@ -28,6 +28,10 @@
       height: 100%;
     }
     .meadow .near { top: 52%; height: 48%; }
+    /* The lens repaints every layer, so the originals step back. */
+    .meadow .lens { opacity: 0; }
+    .meadow.lensed .lens { opacity: 1; }
+    .meadow.lensed > :is(.stars, h1, .shade, .chrome, canvas:not(.lens)) { opacity: 0; }
   </style>
     <style>
       @font-face{font-family:Manrope;src:url("Manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
@@ -140,8 +144,10 @@
   </main>
   <script src="garden.js"></script>
   <script src="ocean.js"></script>
+  <script src="lens.js"></script>
   <script src="meadow.js"></script>
   <script src="ornament.js"></script>
+  <script src="lens-panel.js"></script>
 <script>
 (()=>{
   const $=id=>document.getElementById(id);

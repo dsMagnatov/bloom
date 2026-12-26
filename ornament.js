@@ -14,7 +14,8 @@
     y+=(aimY-y)*k;
     for(const el of layers) {
       const d=Number(el.dataset.depth);
-      el.style.translate=(-x*d).toFixed(2)+'px '+(-y*d*.6).toFixed(2)+'px';
+      el.parallax=[-x*d,-y*d*.6];
+      el.style.translate=el.parallax.map(v=>v.toFixed(2)+'px').join(' ');
     }
     // Rest once the layers have settled.
     if(Math.abs(aimX-x)+Math.abs(aimY-y)>.0005) frame=requestAnimationFrame(tick);
@@ -34,6 +35,9 @@
     if(!reduced.matches) return;
     cancelAnimationFrame(frame);
     frame=last=aimX=aimY=x=y=0;
-    for(const el of layers) el.style.translate='';
+    for(const el of layers) {
+      el.parallax=null;
+      el.style.translate='';
+    }
   });
 })();

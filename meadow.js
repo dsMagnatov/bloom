@@ -629,6 +629,9 @@
   const hill=scene.querySelector('.hill');
   const garden=createGarden(hill,scene.querySelector('.near'),randomSource,makeBlossom);
   const currents=createCurrents(ctx,randomSource,garden);
+  const lens=createLens(scene);
+  // For the temporary tuning panel.
+  scene.lens=lens;
   let swimmers=[], drag=null, hover=null, brushPoint=null;
   function drawScene(seconds) {
     const phase=TAU*seconds/loopSeconds;
@@ -638,6 +641,7 @@
     ctx.clearRect(0,0,water.width,water.height);
     currents.draw(phase,loopSeconds,back);
     draw(swimmers.filter(b=>b.front),phase);
+    lens.render();
     if(hover && !drag) updateCursor();
   }
 
@@ -659,7 +663,7 @@
   }
   function point(e) {
     const rect=scene.getBoundingClientRect();
-    return {x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height,
+    return {...lens.toScene((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height),
       padding:(e.pointerType==='touch' ? 12 : 3)*canvas.width/rect.width};
   }
   function pick(p) {
@@ -812,6 +816,7 @@
       emissions=strokes(water.width,water.height);
       currents.build(water.width,water.height,tall.matches,emissions);
     }
+    lens.resize();
     tick(performance.now());
   }
   canvas.addEventListener('webglcontextlost',event=>{
