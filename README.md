@@ -23,4 +23,4 @@ Open [Bloom](http://127.0.0.1:3000/). The site is static and requires no build s
 - `ornament.js` ray marches the rotating white logo and moves the layers with the pointer.
 - `chrome-thorn.webp` and `chrome-wire.webp` are pre-rendered chrome sculptures. `knot.webp` is the still logo for browsers without WebGL.
 
-Manrope, Instrument Serif and Pinyon Script are bundled under the [SIL Open Font License](OFL.txt).
+Manrope, Instrument Serif and Ballet are bundled under the [SIL Open Font License](OFL.txt).

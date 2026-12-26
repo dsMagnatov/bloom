@@ -33,7 +33,7 @@
       @font-face{font-family:Manrope;src:url("Manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
       @font-face{font-family:"Instrument Serif";src:url("InstrumentSerif.woff2") format("woff2");font-display:swap}
       @font-face{font-family:"Instrument Serif";src:url("InstrumentSerif-Italic.woff2") format("woff2");font-style:italic;font-display:swap}
-      @font-face{font-family:"Pinyon Script";src:url("PinyonScript.woff2") format("woff2");font-display:swap}
+      @font-face{font-family:Ballet;src:url("Ballet.woff2") format("woff2");font-display:swap}
       :root{--ink:#311e41;--butter:#fff6b3;--edge:clamp(18px,3.4vw,64px);--serif:"Instrument Serif",Georgia,serif}
       body,button{font:500 15px/1.4 Manrope,Arial,sans-serif;color:var(--ink)}
       button{background:none;border:0;padding:0;cursor:pointer;letter-spacing:-.02em;transition:transform .2s,background-color .2s}
@@ -63,12 +63,12 @@
       #menu{display:none}
 
       /* Lettering behind the hills. The script floats in front of the capitals. */
-      h1{--s:min(13.2vw,23.6dvh);position:absolute;left:0;right:0;top:22dvh;margin:0;font-size:var(--s);font-weight:400;line-height:1;text-align:center;white-space:nowrap;pointer-events:none}
-      h1 span{display:block;background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+      h1{--s:min(13.2vw,23.6dvh);position:absolute;left:0;right:0;top:21dvh;margin:0;font-size:var(--s);font-weight:400;line-height:1;text-align:center;white-space:nowrap;pointer-events:none}
+      h1 span{display:block;color:#fff}
       h1 div{filter:drop-shadow(0 .03em .02em #a04f9a3d) drop-shadow(0 .10em .10em #8d3f9238)}
-      .caps span{font-family:var(--serif);font-style:italic;letter-spacing:-.025em;padding:.02em .1em .1em;background-image:linear-gradient(180deg,#fff 22%,#fff6fb 48%,#ffd9ee 70%,#f3a6d4 92%)}
-      .script{margin:-.44em 0 0 -.5em}
-      .script span{font-family:"Pinyon Script",cursive;font-size:1.06em;line-height:1.1;padding:.12em .3em .3em;background-image:linear-gradient(180deg,#fff 30%,#fffafd 58%,#ffe0f0 84%)}
+      .caps span{font-family:var(--serif);font-style:italic;letter-spacing:-.025em;padding:.02em .1em .1em}
+      .script{margin:-.37em 0 0 -.4em}
+      .script span{font-family:Ballet,cursive;font-size:1.06em;line-height:1.1;padding:.12em .3em .3em;-webkit-text-stroke:.007em #fff}
 
       .stars{position:absolute;inset:0;pointer-events:none;color:white}
       .stars i{position:absolute;width:var(--size);aspect-ratio:1;background:currentColor;clip-path:polygon(50% 0,58% 32%,66% 41%,100% 50%,66% 58%,58% 67%,50% 100%,42% 67%,33% 58%,0 50%,33% 41%,42% 32%)}
@@ -107,7 +107,7 @@
       }
       /* Portrait: one narrow column pair, lettering across the full width */
       @media(max-aspect-ratio:9/10){
-        h1{--s:min(18.2vw,17dvh);top:32dvh}#expand{display:none}
+        h1{--s:min(18.2vw,17dvh);top:32dvh}.script{margin:-.26em 0 0 0}#expand{display:none}
         .thorn{width:min(74vw,44dvh)}.wire{width:min(68vw,40dvh)}
         .note{font-size:clamp(13px,1.9vw,18px)}.note.big{font-size:clamp(16px,2.7vw,26px)}.note.serif{font-size:clamp(26px,5vw,50px)}
         .note{left:auto;right:var(--edge);text-align:right}

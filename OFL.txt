@@ -1,6 +1,6 @@
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
+Copyright 2020 The Ballet Project Authors (https://github.com/Omnibus-Type/Ballet)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
