@@ -41,27 +41,24 @@
       l*=1.-.62*smoothstep(.30,.95,z)*(.5+.5*sin(11.*x-8.*y));
       return l*mix(vec3(.86,.90,1.06),vec3(.96,.97,1.05),smoothstep(-.1,.1,h));
     }
-    vec4 shade(vec2 uv){
+    void main(){
+      vec2 uv=gl_FragCoord.xy/size*2.-1.;
       vec3 o=vec3(uv*1.46,3.),d=vec3(0,0,-1);
-      float t=1.5;
-      for(int i=0;i<72;i++){
+      // The nearest miss tells how much of the pixel the edge covers.
+      float t=1.5,miss=1.,pixel=2.92/size;
+      for(int i=0;i<56;i++){
         float s=map(o+d*t);
-        if(s<.002){
-          vec3 p=o+d*t,n=normal(p);
-          float ao=clamp(.45+map(p+n*.2)*3.6,0.,1.);
-          vec3 c=studio(normalize(reflect(d,n)+.42*p.yxz*vec3(1.,-1.,.4)))*mix(.55,1.,ao)+.25*pow(1.-max(0.,n.z),4.);
-          return vec4(min(c,1.),1);
-        }
+        miss=min(miss,s);
+        if(s<.002) break;
         t+=s;
         if(t>4.6) break;
       }
-      return vec4(0);
-    }
-    void main(){
-      vec4 sum=vec4(0);
-      for(int y=0;y<2;y++) for(int x=0;x<2;x++)
-        sum+=shade(((gl_FragCoord.xy+vec2(x,y)*.5-.25)/size)*2.-1.);
-      gl_FragColor=sum*.25;
+      float cover=1.-smoothstep(.002,.002+pixel*.8,miss);
+      if(cover<=0.) discard;
+      vec3 p=o+d*min(t,4.),n=normal(p);
+      float ao=clamp(.45+map(p+n*.2)*3.6,0.,1.);
+      vec3 c=studio(normalize(reflect(d,n)+.42*p.yxz*vec3(1.,-1.,.4)))*mix(.55,1.,ao)+.25*pow(1.-max(0.,n.z),4.);
+      gl_FragColor=vec4(min(c,1.),1)*cover;
     }`;
   let turnAt,sizeAt,ready=false;
   function setup() {
@@ -87,7 +84,7 @@
   let turn=.35,last=0,cost=0;
   function paint() {
     if(!ready || gl.isContextLost() || canvas.style.visibility==='hidden') return;
-    const size=Math.round(canvas.clientWidth*Math.min(2,devicePixelRatio)*(cost>30 ? .6 : 1));
+    const size=Math.round(canvas.clientWidth*Math.min(2,Math.max(1.4,devicePixelRatio))*(cost>26 ? .6 : 1));
     if(!size) return;
     if(canvas.width!==size) canvas.width=canvas.height=size;
     gl.viewport(0,0,size,size);
@@ -96,6 +93,10 @@
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
   function tick(now) {
+    if(last && now-last<12.5) {
+      requestAnimationFrame(tick);
+      return;
+    }
     const dt=last ? now-last : 16;
     last=now;
     if(!reduced.matches) {

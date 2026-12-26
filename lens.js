@@ -28,7 +28,7 @@ function createLens(scene,garden) {
   flat.setAttribute('aria-hidden','true');
 
   const vertex='attribute vec2 p;varying vec2 q;void main(){q=vec2(p.x,-p.y);gl_Position=vec4(p,0,1);}';
-  const fragment=`
+  const shared=`
     precision highp float;
     varying vec2 q;
     uniform sampler2D garden,branches,times,swimmers;
@@ -37,13 +37,18 @@ function createLens(scene,garden) {
     uniform float bend,zoom,swell,swellSize,net,netSize,air,shafts,shaftX,shaftWidth,tint,rim,split,light,colour;
     uniform vec3 water;
     vec2 curve(vec2 p){return p*(1.-bend+bend*.5*dot(p,p))*zoom;}
-    vec3 look(vec2 p){return texture2D(garden,p*.5+.5).rgb;}
-    // Chrome appears where the growth front has already passed.
-    vec4 branch(vec2 p){
-      vec2 at=p*.5+.5;
-      return texture2D(branches,at)*smoothstep(0.,.022,grow*1.03-texture2D(times,at).r);
+    // Slow swell, with a finer shiver on top of it.
+    vec2 swim(vec2 p){
+      float t=waveTime;
+      vec2 z=p*swellSize;
+      vec2 wave=vec2(sin(z.y*5.2+t*.9)+.5*sin(z.y*11.+z.x*4.-t*1.4),
+                     cos(z.x*4.6-t*.8)+.5*cos(z.x*9.-z.y*5.+t*1.2));
+      return curve(p)+wave*.0036*swell;
     }
-    // Light gathered into a net by the waves on the surface.
+`;
+  // The light of the water has no fine detail. It is worked out in a picture a
+  // third as wide and as high, which costs a ninth of the time.
+  const lightSource=shared+`    // Light gathered into a net by the waves on the surface.
     float caustic(vec2 uv,float t){
       vec2 p=mod(uv*6.28318,6.28318)-250.,i=p;
       float c=1.;
@@ -56,13 +61,27 @@ function createLens(scene,garden) {
       return pow(abs(c),8.);
     }
     void main(){
-      vec2 p=q;
-      float t=waveTime;
-      vec2 z=p*swellSize;
-      // Slow swell, with a finer shiver on top of it.
-      vec2 wave=vec2(sin(z.y*5.2+t*.9)+.5*sin(z.y*11.+z.x*4.-t*1.4),
-                      cos(z.x*4.6-t*.8)+.5*cos(z.x*9.-z.y*5.+t*1.2));
-      vec2 s=curve(p)+wave*.0036*swell;
+      vec2 p=q,s=swim(p);
+      float far=1./(.42+max(0.,s.y)*1.15);
+      vec2 floorAt=vec2(s.x*aspect*far*.62,far*1.7);
+      float web=land>0. ? caustic(floorAt*.8/netSize,netTime*.42+20.) : 0.;
+      float haze=caustic(vec2(s.x*aspect,s.y)*.36/netSize+.2,netTime*.30+7.);
+      // Sun shafts fan out from a point above the frame.
+      vec2 d=vec2(p.x*aspect-shaftX,p.y+1.75);
+      float a=d.x/d.y/shaftWidth;
+      float shaft=.5+.5*sin(a*13.+shaftTime*.23+1.2*sin(a*5.-shaftTime*.17));
+      shaft*=.55+.45*sin(a*29.-shaftTime*.31);
+      gl_FragColor=vec4(web*.5,haze*.5,max(0.,shaft)*smoothstep(1.15,-1.,p.y),1);
+    }`;
+  const fragment=shared+`    uniform sampler2D glow;
+    vec3 look(vec2 p){return texture2D(garden,p*.5+.5).rgb;}
+    // Chrome appears where the growth front has already passed.
+    vec4 branch(vec2 p){
+      vec2 at=p*.5+.5;
+      return texture2D(branches,at)*smoothstep(0.,.022,grow*1.03-texture2D(times,at).r);
+    }
+    void main(){
+      vec2 p=q,s=swim(p);
       float r2=dot(p,p)*.5;
       // Colours separate towards the rim of the glass.
       vec2 fringe=p*r2*.01*split;
@@ -70,10 +89,8 @@ function createLens(scene,garden) {
 
       float ground=smoothstep(.02,.40,s.y)*land;
       float depth=.5+.5*s.y;
-      float far=1./(.42+max(0.,s.y)*1.15);
-      vec2 floorAt=vec2(s.x*aspect*far*.62,far*1.7);
-      float web=caustic(floorAt*.8/netSize,netTime*.42+20.);
-      float haze=caustic(vec2(s.x*aspect,s.y)*.36/netSize+.2,netTime*.30+7.);
+      vec3 rays=texture2D(glow,vec2(p.x,-p.y)*.5+.5).rgb;
+      float web=rays.x*2.,haze=rays.y*2.,shaft=rays.z;
       float luma=dot(c,vec3(.3,.59,.11));
       vec3 plain=c;
       c+=net*web*ground*(.10+.62*luma)*vec3(.92,1.,.80);
@@ -85,12 +102,6 @@ function createLens(scene,garden) {
       murk*=1.-.75*smoothstep(.80,.98,min(c.r,min(c.g,c.b)));
       c=mix(c,c*water+.14*water*water,murk);
 
-      // Sun shafts fan out from a point above the frame.
-      vec2 d=vec2(p.x*aspect-shaftX,p.y+1.75);
-      float a=d.x/d.y/shaftWidth;
-      float shaft=.5+.5*sin(a*13.+shaftTime*.23+1.2*sin(a*5.-shaftTime*.17));
-      shaft*=.55+.45*sin(a*29.-shaftTime*.31);
-      shaft=max(0.,shaft)*smoothstep(1.15,-1.,p.y);
       c+=shafts*shaft*.17*vec3(.86,1.,.98);
 
       // Light in the open water may glow, but never as white as the lettering.
@@ -118,7 +129,7 @@ function createLens(scene,garden) {
       gl_FragColor=vec4(c,1);
     }`;
   const numbers=Object.keys(look).filter(k=>!['titleSize','titleY','water','swellSpeed','netSpeed','shaftSpeed'].includes(k));
-  const at={},clock={waveTime:12,netTime:12,shaftTime:12};
+  const clock={waveTime:12,netTime:12,shaftTime:12};
   let before=0;
 
   // The branches come in two drawings, for wide and for tall windows.
@@ -150,11 +161,11 @@ function createLens(scene,garden) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     gl.activeTexture(gl.TEXTURE0);
   }
-  // Where the flowers are, at half size: only their coverage is needed.
+  // Where the flowers are, at a third of the size: only their coverage is needed.
   const over=document.createElement('canvas'),overlay=over.getContext('2d');
   function markSwimmers() {
-    over.width=max(1,flat.width>>1);
-    over.height=max(1,flat.height>>1);
+    over.width=max(1,round(flat.width/3));
+    over.height=max(1,round(flat.height/3));
     for(const name of ['.distant','.blooms']) overlay.drawImage(find(name),0,0,over.width,over.height);
     gl.activeTexture(gl.TEXTURE3);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
@@ -198,34 +209,75 @@ function createLens(scene,garden) {
     }
     g.drawImage(mask.cut,0,0,w,h);
   }
-  function setup() {
+  let bend=null,light=null,glow=null;
+  function compile(source) {
     const program=gl.createProgram();
-    for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    for(const [kind,text] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source]]) {
       const shader=gl.createShader(kind);
-      gl.shaderSource(shader,source);
+      gl.shaderSource(shader,text);
       gl.compileShader(shader);
       gl.attachShader(program,shader);
     }
+    gl.bindAttribLocation(program,0,'p');
     gl.linkProgram(program);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return false;
-    gl.useProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return null;
+    const at={};
+    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land']) at[name]=gl.getUniformLocation(program,name);
+    return {program,at};
+  }
+  function setup() {
+    bend=compile(fragment);
+    light=compile(lightSource);
+    if(!bend || !light) return false;
+    gl.useProgram(bend.program);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    const corner=gl.getAttribLocation(program,'p');
-    gl.enableVertexAttribArray(corner);
-    gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);
-    ['garden','branches','times','swimmers'].forEach((name,unit)=>{
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    ['garden','branches','times','swimmers','glow'].forEach((name,unit)=>{
+      const texture=gl.createTexture();
       gl.activeTexture(gl.TEXTURE0+unit);
-      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-      gl.uniform1i(gl.getUniformLocation(program,name),unit);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.uniform1i(gl.getUniformLocation(bend.program,name),unit);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
       for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
         [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])
         gl.texParameteri(gl.TEXTURE_2D,name,value);
+      if(name==='glow') glow={texture,buffer:gl.createFramebuffer(),width:0,height:0};
     });
     plant();
-    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land']) at[name]=gl.getUniformLocation(program,name);
+    gl.activeTexture(gl.TEXTURE0);
     return true;
+  }
+  function pour({program,at}) {
+    gl.useProgram(program);
+    for(const name in clock) gl.uniform1f(at[name],clock[name]);
+    for(const name of numbers) gl.uniform1f(at[name],look[name]);
+    gl.uniform1f(at.aspect,w/h);
+    gl.uniform1f(at.grow,journey.grow);
+    gl.uniform1f(at.land,journey.land);
+    gl.uniform3fv(at.water,look.water.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  function shine() {
+    const width=round(canvas.width/3),height=round(canvas.height/3);
+    if(glow.width!==width || glow.height!==height) {
+      Object.assign(glow,{width,height});
+      gl.activeTexture(gl.TEXTURE4);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,glow.buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,glow.texture,0);
+    }
+    // A texture may not be read while it is being drawn.
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,glow.buffer);
+    gl.viewport(0,0,width,height);
+    pour(light);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.bindTexture(gl.TEXTURE_2D,glow.texture);
+    gl.activeTexture(gl.TEXTURE0);
   }
   const bent=!!gl && setup();
   scene.querySelector('header').before(bent ? canvas : flat);
@@ -309,7 +361,7 @@ function createLens(scene,garden) {
     });
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
-    still=[lettering(find('.caps'),false),lettering(find('.script'),true),
+    still=[soften(lettering(find('.caps'),false)),soften(lettering(find('.script'),true)),
       sculpture(find('.thorn'),.012,0,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.015,.012,-4,10,8,'#6d3f7c4d')];
   }
   function resize() {
@@ -317,10 +369,10 @@ function createLens(scene,garden) {
     h=scene.clientHeight;
     if(!w || !h) return;
     // The centre is magnified, so one-to-one pixels would look soft there.
-    scale=min(max(1.5,devicePixelRatio),2,sqrt(3400000/(w*h)))*quality;
+    scale=min(max(1.25,devicePixelRatio),2,sqrt(2600000/(w*h)))*quality;
     flat.width=round(w*scale);
     flat.height=round(h*scale);
-    const crisp=min(max(1,devicePixelRatio),2,sqrt(3400000/(w*h)))*quality;
+    const crisp=min(max(1,devicePixelRatio),2,sqrt(2600000/(w*h)))*quality;
     canvas.width=round(w*crisp);
     canvas.height=round(h*crisp);
     prepare();
@@ -333,28 +385,49 @@ function createLens(scene,garden) {
     const x=w*.5+(item.x-w*.5)*k,y=h*(.42+shift)+(item.y-h*.42)*k;
     g.drawImage(item.c,x+dx,y+dy,item.width*k,item.height*k);
   }
-  // Lettering melts: its copies drift apart and thin out like ink in water.
-  // They are added up on a sheet of their own, each with an equal share of the
-  // ink, so the fade of the script line survives from the very first frame.
-  const ink=document.createElement('canvas'),blot=ink.getContext('2d');
-  function melt(item,k,shift,t,turn) {
+  // Lettering melts into haze. Three blurred copies are prepared in advance,
+  // each smaller than the last, and neighbours are blended: two small pictures
+  // per frame, whatever the strength of the blur.
+  const HAZE=[0,.006,.018,.05];
+  function soften(item) {
+    item.levels=HAZE.map((part,i)=>{
+      if(!i) return item;
+      const radius=part*h,pad=radius*2.6,size=1/2**i;
+      const c=document.createElement('canvas'),k=c.getContext('2d');
+      const width=item.width+2*pad,height=item.height+2*pad;
+      c.width=Math.ceil(width*size);
+      c.height=Math.ceil(height*size);
+      if('filter' in k) {
+        k.filter='blur('+radius*size+'px)';
+        k.drawImage(item.c,pad*size,pad*size,item.width*size,item.height*size);
+      } else {
+        // Without canvas filters, shrinking and enlarging does the same job.
+        const tiny=document.createElement('canvas'),m=tiny.getContext('2d');
+        const shrink=1/max(2,radius*1.3);
+        tiny.width=max(2,Math.ceil(width*shrink));
+        tiny.height=max(2,Math.ceil(height*shrink));
+        m.imageSmoothingQuality='high';
+        m.drawImage(item.c,pad*shrink,pad*shrink,item.width*shrink,item.height*shrink);
+        k.imageSmoothingQuality='high';
+        k.drawImage(tiny,0,0,c.width,c.height);
+      }
+      return {c,el:item.el,x:item.x-pad,y:item.y-pad,width,height};
+    });
+    return item;
+  }
+  function melt(item,k,shift,t) {
     if(t>=1 || !item) return;
     if(t<=0) return put(item,k,shift);
-    const copies=14,spread=t*t*h*.11,pad=spread*1.6+4,size=scale*.75;
-    const [dx,dy]=item.el.parallax || [0,0];
-    const x=w*.5+(item.x-w*.5)*k+dx,y=h*(.42+shift)+(item.y-h*.42)*k+dy;
-    ink.width=Math.ceil((item.width*k*1.05+2*pad)*size);
-    ink.height=Math.ceil((item.height*k*1.05+2*pad)*size);
-    blot.scale(size,size);
-    blot.globalCompositeOperation='lighter';
-    blot.globalAlpha=1/copies;
-    for(let i=0;i<copies;i++) {
-      const a=i*2.4+turn,r=spread*sqrt((i+.4)/copies),grow=k*(1+t*.05*(i/copies));
-      blot.drawImage(item.c,pad+Math.cos(a)*r*1.5,pad+Math.sin(a)*r,item.width*grow,item.height*grow);
-    }
+    const haze=t*t*HAZE[3],ink=(1-t)**1.8;
+    let i=0;
+    while(i<2 && haze>HAZE[i+1]) i++;
+    const mix=min(1,(haze-HAZE[i])/(HAZE[i+1]-HAZE[i]));
     g.save();
-    g.globalAlpha=(1-t)**1.8;
-    g.drawImage(ink,x-pad,y-pad-t*h*.07,ink.width/size,ink.height/size);
+    g.translate(0,-t*h*.07);
+    g.globalAlpha=ink*(1-mix);
+    put(item.levels[i],k,shift);
+    g.globalAlpha=ink*mix;
+    put(item.levels[i+1],k,shift);
     g.restore();
   }
   function leaving(item,x,y) {
@@ -376,11 +449,12 @@ function createLens(scene,garden) {
     if(++count<50) return;
     const mean=slow/count;
     slow=count=0;
-    if(mean<42) return;
-    if(quality>.6) {
-      quality*=.72;
+    // Below about forty pictures a second, sharpness goes first.
+    if(mean<25) return;
+    if(quality>.56) {
+      quality*=.82;
       resize();
-    } else close();
+    } else if(mean>45) close();
   }
   function close() {
     lens.active=false;
@@ -403,8 +477,8 @@ function createLens(scene,garden) {
       g.setTransform(scale,0,0,scale,0,0);
       g.drawImage(sky.c,0,0,sky.width,sky.height);
       const fit=look.titleSize*(w/h<.9 ? 1.08 : 1);
-      melt(still[0],fit,look.titleY,journey.title,0);
-      melt(still[1],fit,look.titleY,journey.title,1.1);
+      melt(still[0],fit,look.titleY,journey.title);
+      melt(still[1],fit,look.titleY,journey.title);
       const full=name=>{
         const c=find(name);
         if(c.width && c.height) g.drawImage(c,0,0,w,h);
@@ -414,7 +488,7 @@ function createLens(scene,garden) {
       garden.drawLand(g,w,h);
       full('.currents');
       full('.blooms');
-      const near=find('.near'),sunk=journey.near;
+      const near=garden.foreground(),sunk=journey.near;
       if(near.width && near.height && sunk<1) g.drawImage(near,0,h*(.52+.52*sunk),w,h*.48);
       g.globalAlpha=1-.75*sunk;
       g.fillStyle=shade;
@@ -427,20 +501,15 @@ function createLens(scene,garden) {
         return;
       }
       if(journey.grow>0) markSwimmers();
-      gl.viewport(0,0,canvas.width,canvas.height);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,flat);
       const dt=reduced.matches || !before ? 0 : min(.1,(now-before)/1000);
       before=now;
       clock.waveTime+=dt*look.swellSpeed;
       clock.netTime+=dt*look.netSpeed;
       clock.shaftTime+=dt*look.shaftSpeed;
-      for(const name in clock) gl.uniform1f(at[name],clock[name]);
-      for(const name of numbers) gl.uniform1f(at[name],look[name]);
-      gl.uniform1f(at.aspect,w/h);
-      gl.uniform1f(at.grow,journey.grow);
-      gl.uniform1f(at.land,journey.land);
-      gl.uniform3fv(at.water,look.water.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255));
-      gl.drawArrays(gl.TRIANGLES,0,3);
+      shine();
+      gl.viewport(0,0,canvas.width,canvas.height);
+      pour(bend);
       scene.classList.add('lensed');
       pace(now);
     }

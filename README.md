@@ -28,6 +28,7 @@ Before committing a change to any script, run `./release.sh`. It renews the vers
 - `star.js` ray marches the chrome star; `player.js` runs the music player.
 - `branches-*.webp` are the chrome branches. Each `-map.webp` stores when every pixel grows in.
 - `music/` holds three original ambient tracks, synthesized for this page.
+- `loader.js` shows the counting preloader and hands over to the scene.
 - `ornament.js` moves the lettering and chrome layers with the pointer.
 - `chrome-thorn.webp` and `chrome-wire.webp` are pre-rendered chrome sculptures.
 

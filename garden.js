@@ -116,7 +116,8 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     g.globalAlpha=1;
   }
 
-  function grassland(line,lo,hi,depth,detail) {
+  // Generators: the page may breathe between two steps while it is loading.
+  function* grassland(line,lo,hi,depth,detail) {
     const a=lo*w, b=hi*w;
     // A soft undercoat, followed by tufts drawn in order from the far ridge.
     const cell=max(4.75,5.4/scale);
@@ -131,6 +132,7 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     for(let row=0;row<52;row++) {
       const p=row/52, distance=p*240+190*p*p;
       if(distance>depth+14) break;
+      if(row%4===3) yield;
       for(let i=0;i<amount;i++) {
         const x=a+rand()*(b-a+40)-20;
         const d=distance+(rand()-.5)*(9+17*p);
@@ -355,12 +357,13 @@ function createGarden(hill,near,randomSource,makeBlossom) {
   }
 
   // Keep each flower attached to its own ridge when the scene is resized.
-  function flowers() {
+  function* flowers() {
     stalks.length=0;
     const rng=randomSource(7315);
     const order=[leftHill,rightHill,crest,leftBank,rightBank];
-    function group(line,specs) {
+    function* group(line,specs) {
       for(const [f,d,r,len,lean,tilt,form,type,variant] of specs) {
+        yield;
         const x=f*w,y=line(f)*h+d*unit;
         stalks.push({x,y,form,layer:order.indexOf(line),r:r*unit,len:len*unit,lean,tilt,
           seed:rng()*TAU,tile:makeBlossom(type,form,variant)});
@@ -368,13 +371,13 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     }
     // Position, depth below crest, radius, stem length, stem and flower
     // angles, petal shape, dye and opening.
-    group(leftHill,[
+    yield* group(leftHill,[
       [.053,13,15,38,-.19,-.19,'star',6,1],
       [.073,11,20,51,.15,.21,'lotus',7,1],
       [.102,8,12,24,.36,.18,'star',8,2],
       [.165,7,12,29,.18,.10,'lotus',10,0]
     ]);
-    group(rightHill,[
+    yield* group(rightHill,[
       [.643,16,15,32,-.34,-.47,'star',8,1],
       [.668,15,20,45,-.18,-.24,'lotus',7,1],
       [.681,10,16,42,.23,.22,'star',6,1],
@@ -388,7 +391,7 @@ function createGarden(hill,near,randomSource,makeBlossom) {
       [.879,75,13,38,.32,.36,'lily',9,2],
       [.962,86,21,61,-.27,-.32,'star',6,2]
     ]);
-    group(crest,[
+    yield* group(crest,[
       [.08,58,19,49,.16,.17,'star',7,2],
       [.177,32,21,49,-.27,-.24,'lily',8,2],
       [.19,23,14,30,.27,.36,'poppy',10,1],
@@ -406,12 +409,12 @@ function createGarden(hill,near,randomSource,makeBlossom) {
       [.574,135,26,67,-.28,-.34,'lotus',10,2],
       [.608,124,15,40,.32,.34,'star',8,2]
     ]);
-    group(leftBank,[
+    yield* group(leftBank,[
       [.028,70,40,76,.14,.11,'lotus',7,2],
       [.063,59,17,43,.28,.17,'star',8,1],
       [.127,42,27,71,-.25,-.28,'lily',6,1]
     ]);
-    group(rightBank,[
+    yield* group(rightBank,[
       [.879,97,39,79,-.24,-.21,'lily',6,2],
       [.902,86,23,50,.15,.22,'star',8,2],
       [.949,86,34,87,-.41,-.25,'bell',9,1],
@@ -420,7 +423,10 @@ function createGarden(hill,near,randomSource,makeBlossom) {
       [.938,152,22,69,-.12,-.12,'poppy',10,1]
     ]);
     stalks.sort((a,b)=>a.y-b.y);
-    for(const p of stalks)root(p);
+    for(const p of stalks) {
+      root(p);
+      yield;
+    }
   }
 
   // Lens defocus is applied to the nearest procedural plants only.
@@ -456,7 +462,7 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     }
     near.width=layer.width;
     near.height=Math.ceil(.48*h*defocusScale);
-    g=near.getContext('2d');
+    g=near.getContext('2d',{willReadFrequently:true});
     g.save();
     g.scale(defocusScale,defocusScale);
     g.translate(0,-h*.52);
@@ -546,9 +552,16 @@ function createGarden(hill,near,randomSource,makeBlossom) {
   }
 
   function paintPatch() {
+    const spots=[foregroundGrass.last,grass.last];
     bendField(foregroundGrass);
     bendField(grass);
-    if(!grass.last) return;
+    if(grass.last) drawTips();
+    for(const [layer,copy,old] of [[foregroundGrass,nearView,spots[0]],[grass,view,spots[1]]]) {
+      refreshPart(layer,copy,old);
+      refreshPart(layer,copy,layer.last);
+    }
+  }
+  function drawTips() {
     const {x,y}=grass.last;
     const {width,height}=grass.patch;
     g=base;
@@ -595,13 +608,13 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     }
   }
 
-  function sheet(paint) {
+  function* sheet(paint) {
     const c=document.createElement('canvas');
     c.width=hill.width;
     c.height=hill.height;
     g=c.getContext('2d');
     g.setTransform(scale,0,0,scale,0,0);
-    paint();
+    yield* paint();
     g=base;
     return c;
   }
@@ -672,7 +685,7 @@ function createGarden(hill,near,randomSource,makeBlossom) {
   }
   function drawLand(ctx,width,height) {
     if(journey.resting) {
-      ctx.drawImage(hill,0,0,width,height);
+      ctx.drawImage(view || hill,0,0,width,height);
       return;
     }
     pieces.forEach(([c,layer])=>{
@@ -682,7 +695,7 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     });
   }
 
-  function build(width,height,vertical) {
+  function* steps(width,height,vertical) {
     hill.width=width;
     hill.height=height;
     portrait=vertical;
@@ -698,27 +711,51 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     rand=randomSource(820);
     // Each ridge is drawn on a sheet of its own, so that it can leave alone.
     const sheets=[
-      sheet(()=>grassland(leftHill,0,.29,132,.61)),
-      sheet(()=>grassland(rightHill,.46,1,227,.70)),
-      sheet(()=>{
+      yield* sheet(()=>grassland(leftHill,0,.29,132,.61)),
+      yield* sheet(()=>grassland(rightHill,.46,1,227,.70)),
+      yield* sheet(function*() {
         rand=randomSource(3971);
-        grassland(crest,0,1,440,1);
+        yield* grassland(crest,0,1,440,1);
         wildflowers();
       }),
-      sheet(()=>grassland(leftBank,0,.26,303,1.14)),
-      sheet(()=>grassland(rightBank,.62,1,337,1.14))
+      yield* sheet(()=>grassland(leftBank,0,.26,303,1.14)),
+      yield* sheet(()=>grassland(rightBank,.62,1,337,1.14))
     ];
     g.save();
     g.resetTransform();
     for(const c of sheets) g.drawImage(c,0,0);
     g.restore();
     grassLight();
-    flowers();
+    yield* flowers();
     for(const group of [plants,stalks]) for(const p of group) p.bend=p.velocity=0;
+    yield;
     split(sheets);
+    yield;
     grass=fieldLayer(g,0,h,radius);
+    yield;
     foreground();
-    foregroundGrass=fieldLayer(near.getContext('2d'),.52*h,.48*h,radius*1.3);
+    yield;
+    foregroundGrass=fieldLayer(near.getContext('2d',{willReadFrequently:true}),.52*h,.48*h,radius*1.3);
+    view=mirror(hill);
+    nearView=mirror(near);
+  }
+  function build(...size) {
+    for(const _ of steps(...size));
+  }
+  // Both grass canvases are read back when they bend, so they live in main
+  // memory. The scene is painted from copies that can stay on the GPU.
+  let view=null,nearView=null;
+  function mirror(source) {
+    const c=document.createElement('canvas');
+    c.width=source.width;
+    c.height=source.height;
+    c.getContext('2d').drawImage(source,0,0);
+    return c;
+  }
+  function refreshPart(layer,copy,spot) {
+    if(!spot || !copy) return;
+    const {width,height}=layer.patch;
+    copy.getContext('2d').putImageData(layer.ctx.getImageData(spot.x,spot.y,width,height),spot.x,spot.y);
   }
   function sway(ctx,t,impulses) {
     g=ctx;
@@ -741,5 +778,5 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     g.restore();
     g=base;
   }
-  return {build, sway, respond, drawLand};
+  return {build, steps, sway, respond, drawLand, foreground:()=>nearView || near};
 }

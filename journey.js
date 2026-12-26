@@ -80,7 +80,7 @@ const journey=(()=>{
     // On a phone the player needs the room of the notes.
     const notes=t>back && scene.clientWidth<=580 ? 1 : pass(.02,.55,1.75,2.25);
     scene.style.setProperty('--notes',(1-notes).toFixed(3));
-    scene.style.setProperty('--haze',(notes*9).toFixed(1)+'px');
+    scene.style.setProperty('--haze',notes>0 && notes<1 ? 'blur('+(notes*9).toFixed(1)+'px)' : 'none');
     scene.style.setProperty('--cue',(1-span(.02,.25,t)).toFixed(3));
     const lit=smooth(span(1.75,2.35,t))*(1-smooth(span(END-FADE,END,t)));
     show(star,lit);

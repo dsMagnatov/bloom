@@ -766,7 +766,7 @@
   const gl = canvas.getContext('webgl', {alpha:true, antialias:true, failIfMajorPerformanceCaveat:true});
   const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
   const software = info && /SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
-  let draw, pixelBudget = 3600000;
+  let draw, pixelBudget = 2300000;
   if (gl && !software) {
     try { draw = renderer(gl); }
     catch (error) { console.warn(error); }
@@ -780,13 +780,18 @@
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
     draw = softwareRenderer(canvas.getContext('2d'));
-    pixelBudget = 1024000;
+    pixelBudget = 900000;
   }
 
   let initialized = false, resizeTimer = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let elapsed = 0, last = null, frame = 0, inView = true;
   function tick(now) {
+    // Fast displays do not need more than about sixty pictures a second.
+    if(last!==null && now-last<12.5 && !reduced.matches) {
+      frame=requestAnimationFrame(tick);
+      return;
+    }
     const dt=last===null ? 0 : min(.1,max(0,now-last)/1000);
     elapsed=(elapsed+dt)%loopSeconds;
     last = now;
@@ -795,26 +800,55 @@
     drawScene(elapsed);
     if(!reduced.matches) frame = requestAnimationFrame(tick);
   }
+  // Only the very first landscape is built in slices, behind the preloader.
+  let raising=null,built='';
+  const breathe=()=>new Promise(done=>{
+    const timer=setTimeout(done,60);
+    requestAnimationFrame(()=>setTimeout(()=>{clearTimeout(timer);done();}));
+  });
+  async function openGarden(...size) {
+    let from=performance.now(),count=0;
+    for(const _ of garden.steps(...size)) {
+      count++;
+      if(performance.now()-from<14) continue;
+      // The number of steps hardly depends on the window.
+      loading.progress(min(1,count/210));
+      await breathe();
+      from=performance.now();
+    }
+    loading.progress(1);
+  }
   function refresh() {
     cancelAnimationFrame(frame);
     last = null;
+    if(raising===true) return;
     const {clientWidth:w,clientHeight:h} = canvas;
     if (!w || !h || document.hidden || !inView) return;
-    const scale = min(max(drawOnCPU ? 1.10 : 1.25,devicePixelRatio),2,Math.sqrt(pixelBudget/(w*h)));
+    const scale = min(max(drawOnCPU ? 1 : 1.15,devicePixelRatio),2,Math.sqrt(pixelBudget/(w*h)));
     const width = Math.round(w*scale), height = Math.round(h*scale);
     if(!initialized || canvas.width!==width || canvas.height!==height) {
       initialized = true;
       distant.width = canvas.width = width;
       distant.height = canvas.height = height;
-      const resolution = min(drawOnCPU ? 1.20 : 1.42,scale,Math.sqrt((drawOnCPU ? 820000 : 2150000)/(w*h)));
+      const resolution = min(drawOnCPU ? 1 : 1.2,scale,Math.sqrt((drawOnCPU ? 700000 : 1500000)/(w*h)));
       water.width = Math.round(w*resolution);
       water.height = Math.round(h*resolution);
       const detail = min(max(1,devicePixelRatio),1.5,Math.sqrt(2000000/(w*h)));
-      garden.build(Math.round(w*detail),Math.round(h*detail),tall.matches);
+      const size=[Math.round(w*detail),Math.round(h*detail),tall.matches];
+      if(raising===null) {
+        raising=true;
+        openGarden(...size).then(()=>loading.ready).then(()=>{
+          raising=false;
+          refresh();
+          loading.reveal();
+        });
+      } else if(raising===false && built!==size.join()) garden.build(...size);
+      built=size.join();
       previousPhase=elapsed/loopSeconds;
       emissions=strokes(water.width,water.height);
       currents.build(water.width,water.height,tall.matches,emissions);
     }
+    if(raising) return;
     lens.resize();
     tick(performance.now());
   }
