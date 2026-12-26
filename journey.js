@@ -17,6 +17,43 @@ const journey=(()=>{
   // In screens of scrolling: the text condenses, rests, and dissolves before END.
   const TEXT=2.2,RISE=1,REST=.9,FADE=.95,END=TEXT+RISE+REST+FADE;
   let view=1,goal=0,at=-1;
+  // The menu: where each screen has settled, in screens of scrolling.
+  const stops={home:0,exhale:TEXT+RISE+REST*.45,music:END+2.2};
+  const links=[...document.querySelectorAll('#nav a')];
+  let arriving=stops[location.hash.slice(1)]>0,ride=0,here='home';
+  function travel(to) {
+    cancelAnimationFrame(ride);
+    ride=0;
+    if(reduced.matches) return scrollTo(0,to);
+    const from=scrollY,length=1100+min(2100,abs(to-from)/view*380);
+    let begun=0;
+    const step=now=>{
+      begun=begun || now;
+      const x=min(1,(now-begun)/length);
+      scrollTo(0,from+(to-from)*(x<.5 ? 2*x*x : 1-(-2*x+2)**2/2));
+      ride=x<1 ? requestAnimationFrame(step) : 0;
+    };
+    ride=requestAnimationFrame(step);
+  }
+  // The visitor always has the last word over the ride.
+  for(const name of ['wheel','touchstart','keydown','pointerdown'])
+    addEventListener(name,()=>{cancelAnimationFrame(ride);ride=0;},{passive:true});
+  for(const link of links) link.addEventListener('click',e=>{
+    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const id=link.hash.slice(1);
+    history.replaceState(null,'',id==='home' ? location.pathname+location.search : link.hash);
+    travel(min(stops[id]*view,document.documentElement.scrollHeight-innerHeight));
+  });
+  function mark(t) {
+    const now=t<1.5 ? 'home' : t<END+.9 ? 'exhale' : 'music';
+    if(now===here) return;
+    here=now;
+    for(const link of links) {
+      if(link.hash==='#'+now) link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    }
+  }
   // The poster text dissolves in place like the headline, see melt.js.
   const poster=createPoster(columns);
   if(poster) columns.style.opacity=0;
@@ -51,6 +88,13 @@ const journey=(()=>{
     view=scene.clientHeight || innerHeight;
     if(poster) poster.measure(view);
     track.style.height=(END+3.2)*view+'px';
+    for(const id in stops) document.getElementById(id).style.top=stops[id]*view+'px';
+    // A link that names a screen has to wait until the page has its height.
+    if(arriving) {
+      arriving=false;
+      const there=stops[location.hash.slice(1)];
+      if(there) scrollTo(0,there*view);
+    }
     at=-1;
     read();
   }
@@ -105,6 +149,7 @@ const journey=(()=>{
     if(settled===at) return;
     at=settled;
     apply(at);
+    mark(at);
   }
   measure();
   update(0);

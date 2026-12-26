@@ -2,7 +2,7 @@
 
 An interactive garden for breathing breaks. Drag a floating flower and release it to let it rise. Move the pointer over the meadow to part the grass and gently bend the flowers.
 
-Open **Practices** in the menu to choose a one, three or five minute session. The optional wind sound is generated locally with Web Audio.
+The menu links lead to the three screens: Home, Exhale and Music. The optional wind sound is generated locally with Web Audio.
 
 ## Run locally
 
