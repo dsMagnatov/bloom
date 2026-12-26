@@ -209,7 +209,7 @@ function createLens(scene) {
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
     still=[lettering(find('.caps'),false),lettering(find('.script'),true),
-      sculpture(find('.thorn'),.05,0,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.015,.012,-4,10,8,'#6d3f7c4d')];
+      sculpture(find('.thorn'),.012,0,8,12,11,'#0b132a80'),sculpture(find('.wire'),-.015,.012,-4,10,8,'#6d3f7c4d')];
   }
   function resize() {
     w=scene.clientWidth;
