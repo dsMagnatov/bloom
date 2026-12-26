@@ -31,8 +31,8 @@ function createLens(scene,garden) {
   const fragment=`
     precision highp float;
     varying vec2 q;
-    uniform sampler2D garden,branches,times;
-    uniform float grow,land;
+    uniform sampler2D garden,branches,times,swimmers;
+    uniform float grow,land,dive;
     uniform float aspect,waveTime,netTime,shaftTime;
     uniform float bend,zoom,swell,swellSize,net,netSize,air,shafts,shaftX,shaftWidth,tint,rim,split,light,colour;
     uniform vec3 water;
@@ -77,13 +77,13 @@ function createLens(scene,garden) {
       float luma=dot(c,vec3(.3,.59,.11));
       vec3 plain=c;
       c+=net*web*ground*(.10+.62*luma)*vec3(.92,1.,.80);
-      c+=air*haze*(1.-ground)*.10*vec3(.85,1.,1.);
+      c+=air*haze*(1.-ground)*(1.-.55*dive)*.10*vec3(.85,1.,1.);
 
       // Water absorbs red first: the rim and the deep turn to teal.
       float murk=clamp((.16+.62*r2*r2+.14*depth)*tint,0.,1.);
       // White lettering and polished chrome keep their own colour.
       murk*=1.-.75*smoothstep(.80,.98,min(c.r,min(c.g,c.b)));
-      c=mix(c,c*water+.14*water*water,murk);
+      c=mix(c,c*water+.14*(1.-.6*dive)*water*water,murk);
 
       // Sun shafts fan out from a point above the frame.
       vec2 d=vec2(p.x*aspect-shaftX,p.y+1.75);
@@ -91,7 +91,7 @@ function createLens(scene,garden) {
       float shaft=.5+.5*sin(a*13.+shaftTime*.23+1.2*sin(a*5.-shaftTime*.17));
       shaft*=.55+.45*sin(a*29.-shaftTime*.31);
       shaft=max(0.,shaft)*smoothstep(1.15,-1.,p.y);
-      c+=shafts*shaft*.17*vec3(.86,1.,.98);
+      c+=shafts*shaft*(1.-.45*dive)*.17*vec3(.86,1.,.98);
 
       // Light in the open water may glow, but never as white as the lettering.
       vec3 soft=.76+.13*(1.-exp(-max(c-.76,0.)/.13));
@@ -102,6 +102,7 @@ function createLens(scene,garden) {
       c*=1.-rim*smoothstep(.45,1.05,r2);
       c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,colour)*light;
       if(grow>0.) {
+        vec3 bare=c;
         vec4 metal=branch(s);
         metal.r=mix(metal.r,branch(s-fringe).r,.8);
         metal.b=mix(metal.b,branch(s+fringe).b,.8);
@@ -111,6 +112,8 @@ function createLens(scene,garden) {
         // Keep the menu and the barcode readable on top of the metal.
         metal.rgb*=1.-.52*smoothstep(.74,.92,abs(p.y));
         c=c*(1.-metal.a)+metal.rgb;
+        // The flowers swim in front of the branches.
+        c=mix(c,bare,texture2D(swimmers,s*.5+.5).a);
       }
       gl_FragColor=vec4(c,1);
     }`;
@@ -144,6 +147,18 @@ function createLens(scene,garden) {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,i===0);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
     });
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  // Where the flowers are, at half size: only their coverage is needed.
+  const over=document.createElement('canvas'),overlay=over.getContext('2d');
+  function markSwimmers() {
+    over.width=max(1,flat.width>>1);
+    over.height=max(1,flat.height>>1);
+    for(const name of ['.distant','.blooms']) overlay.drawImage(find(name),0,0,over.width,over.height);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,over);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     gl.activeTexture(gl.TEXTURE0);
   }
@@ -199,7 +214,7 @@ function createLens(scene,garden) {
     const corner=gl.getAttribLocation(program,'p');
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0);
-    ['garden','branches','times'].forEach((name,unit)=>{
+    ['garden','branches','times','swimmers'].forEach((name,unit)=>{
       gl.activeTexture(gl.TEXTURE0+unit);
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
@@ -209,7 +224,7 @@ function createLens(scene,garden) {
         gl.texParameteri(gl.TEXTURE_2D,name,value);
     });
     plant();
-    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land']) at[name]=gl.getUniformLocation(program,name);
+    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land','dive']) at[name]=gl.getUniformLocation(program,name);
     return true;
   }
   const bent=!!gl && setup();
@@ -293,7 +308,7 @@ function createLens(scene,garden) {
       }
     });
     deep=g.createLinearGradient(0,0,0,h);
-    for(const [at,color] of [[0,'#152a6acc'],[.5,'#1c1f63d9'],[1,'#0b1440f0']]) deep.addColorStop(at,color);
+    for(const [at,color] of [[0,'#0b1a48e8'],[.5,'#100f42f0'],[1,'#050a26f7']]) deep.addColorStop(at,color);
     shade=g.createLinearGradient(0,0,0,h);
     for(const [at,color] of [[.66,'#0c162900'],[.88,'#0c162970'],[1,'#0c1629a6']]) shade.addColorStop(at,color);
     still=[lettering(find('.caps'),false),lettering(find('.script'),true),
@@ -394,6 +409,7 @@ function createLens(scene,garden) {
         const c=find(name);
         if(c.width && c.height) g.drawImage(c,0,0,w,h);
       };
+      if(!lens.active) growFlat();
       full('.distant');
       garden.drawLand(g,w,h);
       full('.currents');
@@ -407,10 +423,10 @@ function createLens(scene,garden) {
       leaving(still[2],-.34,.42);
       leaving(still[3],.32,-.42);
       if(!lens.active) {
-        growFlat();
         scene.classList.add('lensed');
         return;
       }
+      if(journey.grow>0) markSwimmers();
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,flat);
       const dt=reduced.matches || !before ? 0 : min(.1,(now-before)/1000);
@@ -423,6 +439,7 @@ function createLens(scene,garden) {
       gl.uniform1f(at.aspect,w/h);
       gl.uniform1f(at.grow,journey.grow);
       gl.uniform1f(at.land,journey.land);
+      gl.uniform1f(at.dive,journey.dive);
       gl.uniform3fv(at.water,look.water.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255));
       gl.drawArrays(gl.TRIANGLES,0,3);
       scene.classList.add('lensed');

@@ -122,11 +122,12 @@
       /* Text between the chrome branches */
       .story{position:absolute;inset:0;z-index:2;pointer-events:none;color:#fff}
       .star{position:absolute;left:50%;top:16svh;width:min(24svh,42vw);aspect-ratio:1;translate:-50% 0;opacity:0;filter:drop-shadow(0 14px 26px #060a2a80)}
-      .window{position:absolute;left:0;right:0;top:39svh;bottom:17svh;overflow:hidden;--veil:linear-gradient(transparent,#000 13%,#000 84%,transparent);-webkit-mask-image:var(--veil);mask-image:var(--veil)}
-      .columns{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,4.4vw,84px);width:min(47vw,900px);margin:auto;padding:4svh 0;will-change:transform}
-      .columns section+section{padding-top:11svh}
-      .columns h2{font-size:clamp(34px,3.5vw,64px);line-height:.98;margin:0 0 .5em;text-wrap:balance}
-      .columns p{font-size:clamp(15px,1.2vw,20px);line-height:1.55;margin:0 0 1.1em;text-wrap:pretty}
+      .window{position:absolute;left:0;right:0;top:41svh;bottom:11svh;padding-bottom:6svh;display:grid;align-items:center;--veil:linear-gradient(#000 90%,transparent);-webkit-mask-image:var(--veil);mask-image:var(--veil)}
+      .columns{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,4.4vw,84px);width:min(47vw,900px);margin:auto;will-change:transform}
+      .columns span{display:inline-block}
+      .columns h2{font-size:calc(clamp(34px,3.5vw,64px)*var(--fit,1));line-height:.98;margin:0 0 .5em;text-wrap:balance}
+      .columns p{font-size:calc(clamp(15px,1.2vw,20px)*var(--fit,1));line-height:1.5;margin:0 0 1em;text-wrap:pretty}
+      .columns p:last-child{margin:0}
 
       /* Player in the place of the headline */
       .player{position:absolute;z-index:2;left:50%;top:47%;width:min(520px,calc(100vw - 72px));box-sizing:border-box;padding:24px 28px 14px;border:1.2px solid #fff;border-radius:24px;color:#fff;background:#282a6b8c;backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);transform:translate(-50%,calc(-50% + var(--rise,0px)));opacity:0;visibility:hidden}
@@ -185,7 +186,7 @@
         .meadow{--thorn:min(45vw,28svh)}
         .copy{bottom:calc(var(--thorn)*.64)}.cross.low{bottom:calc(var(--thorn)*.64)}.wire{width:min(40.8vw,24svh)}
       }
-      @media(max-width:580px){.columns{grid-template-columns:1fr;gap:9svh;width:68vw}.columns section+section{padding-top:0}.columns h2{font-size:38px}.columns p{font-size:16px}.player{top:50%;width:calc(100vw - 58px);padding:20px 20px 10px}.cue{display:none}}
+      @media(max-width:580px){.columns{grid-template-columns:1fr;gap:26px;width:66vw}.columns h2{font-size:calc(32px*var(--fit,1));margin-bottom:.3em}.columns p{font-size:calc(15px*var(--fit,1))}.columns p+p{display:none}.columns p:first-of-type{margin:0}.player{top:50%;width:calc(100vw - 58px);padding:20px 20px 10px}.cue{display:none}}
       @media(max-width:580px) and (max-aspect-ratio:9/10){.cross.low{bottom:calc(var(--thorn)*.64 + 18px)}}
       @media(max-height:760px) and (min-aspect-ratio:1/1){.rhythm{display:none}}
       @media(max-height:560px){.cross,.rhythm,.burst,.spark,.tag,.copy,.sticker{display:none}}
@@ -240,15 +241,13 @@
       <div class="window"><div class="columns">
         <section>
           <h2>Nothing is due down here.</h2>
-          <p>On the surface everything arrives at once: messages, deadlines, other people’s weather. A few metres below, the same light takes its time. It bends, it softens, and it lands where it lands.</p>
-          <p>You don’t have to empty your mind. Let thoughts pass the way these flowers do. Notice one, follow it for a moment, and let the current have it.</p>
-          <p>Whatever you were carrying will wait on the shore.</p>
+          <p>On the surface everything arrives at once. A few metres below, the same light takes its time: it bends, it softens, and it lands where it lands.</p>
+          <p>Notice one thought, follow it for a moment, and let the current have it.</p>
         </section>
         <section>
           <h2>Breathe like the tide.</h2>
-          <p>Breathe in for four counts and feel your ribs widen. Breathe out for six, a little longer than you think you need. Then wait for the next wave instead of reaching for it.</p>
-          <p>One minute is enough to notice your shoulders. Five is enough to notice the room.</p>
-          <p>Keep scrolling when you are ready. The garden is on its way back, and it is bringing some music.</p>
+          <p>Breathe in for four counts and feel your ribs widen. Breathe out for six, a little longer than you think you need.</p>
+          <p>Then wait for the next wave instead of reaching for it. The garden is on its way back.</p>
         </section>
       </div></div>
     </div>

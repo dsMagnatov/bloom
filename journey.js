@@ -1,8 +1,8 @@
 'use strict';
 
 // The page is one pinned scene and the scroll bar is its timeline:
-// the garden leaves in three moves, chrome grows in from every side while the
-// text passes, then everything runs back and the music player opens.
+// the garden leaves in three moves, chrome grows in from every side, the text
+// rises, rests in the middle and dissolves, then everything runs back and the music player opens.
 const journey=(()=>{
   const {min,max,exp,abs}=Math;
   const track=document.querySelector('.journey'),scene=document.querySelector('.meadow');
@@ -14,9 +14,27 @@ const journey=(()=>{
   const smooth=x=>x*x*(3-2*x);
   // Slow to leave, quick through the middle, soft at the end.
   const glide=x=>x<.5 ? 4*x**3 : 1-(-2*x+2)**3/2;
-  // Text starts to rise at TEXT; `end` is where its last line has gone.
-  const TEXT=2.25,PACE=.68;
-  let view=1,reading=3,end=TEXT+reading,goal=0,at=-1,rise=0;
+  // In screens of scrolling: the text rises, rests, and dissolves before END.
+  const TEXT=2.2,RISE=1,REST=.95,FADE=.8,END=TEXT+RISE+REST+FADE;
+  let view=1,goal=0,at=-1;
+  // Words dissolve one by one, in a scattered order.
+  const words=[];
+  for(const el of columns.querySelectorAll('h2,p')) {
+    el.innerHTML=el.textContent.trim().split(/\s+/).map(word=>'<span>'+word+'</span>').join(' ');
+    words.push(...el.children);
+  }
+  const order=words.map((_,i)=>(i*.618034)%1);
+  let faded=-1;
+  function dissolve(k) {
+    if(k===faded) return;
+    faded=k;
+    words.forEach((word,i)=>{
+      const x=smooth(clamp((k-order[i]*.55)/.45));
+      word.style.opacity=x ? (1-x).toFixed(3) : '';
+      word.style.filter=x ? 'blur('+(x*9).toFixed(1)+'px)' : '';
+      word.style.translate=x ? '0 '+(-x*22).toFixed(1)+'px' : '';
+    });
+  }
 
   const state={
     left:0,right:0,centre:0,near:0,ornaments:0,title:0,dive:0,grow:0,
@@ -43,10 +61,12 @@ const journey=(()=>{
   }
   function measure() {
     view=scene.clientHeight || innerHeight;
-    // The text moves slower than the scroll bar, so there is time to read.
-    reading=(columns.offsetHeight+columns.parentElement.clientHeight)/view/PACE;
-    end=TEXT+reading;
-    track.style.height=(end+3.2)*view+'px';
+    // The whole text has to fit under the star at once.
+    const room=columns.parentElement.clientHeight-view*.06;
+    let fit=1;
+    columns.style.setProperty('--fit',fit);
+    while(columns.offsetHeight>room && fit>.7) columns.style.setProperty('--fit',fit-=.03);
+    track.style.height=(END+3.2)*view+'px';
     at=-1;
     read();
   }
@@ -60,7 +80,7 @@ const journey=(()=>{
     el.style.visibility=hidden ? 'hidden' : 'visible';
   }
   function apply(t) {
-    const back=end-.55;
+    const back=END-.35;
     // out: leaves on the way down; home: returns after the text
     const pass=(a,b,c,d)=>t<back-.3 ? span(a,b,t) : 1-span(back+c,back+d,t);
     state.leftRaw=pass(.22,1.15,1.15,2.10);
@@ -80,13 +100,16 @@ const journey=(()=>{
     scene.style.setProperty('--notes',(1-notes).toFixed(3));
     scene.style.setProperty('--haze',(notes*9).toFixed(1)+'px');
     scene.style.setProperty('--cue',(1-span(.02,.25,t)).toFixed(3));
-    const lit=smooth(span(1.75,2.35,t))*(1-smooth(span(end-.45,end+.05,t)));
+    const lit=smooth(span(1.75,2.35,t))*(1-smooth(span(END-FADE,END,t)));
     show(star,lit);
     star.style.scale=(.55+.45*lit).toFixed(3);
-    const inside=t>TEXT-.05 && t<end+.05;
+    const inside=t>TEXT && t<END;
     show(story.querySelector('.window'),inside ? 1 : 0);
-    rise=columns.parentElement.clientHeight-(t-TEXT)*view*PACE;
-    columns.style.transform='translate3d(0,'+rise.toFixed(1)+'px,0)';
+    if(inside) {
+      const left=(1-span(TEXT,TEXT+RISE,t))**3;
+      columns.style.transform='translate3d(0,'+(left*view*.66).toFixed(1)+'px,0)';
+      dissolve(span(END-FADE,END-.04,t));
+    }
     const open=smooth(span(back+1.55,back+2.35,t));
     show(player,open);
     player.style.setProperty('--rise',((1-open)*46).toFixed(1)+'px');
@@ -103,7 +126,6 @@ const journey=(()=>{
   measure();
   update(0);
   new ResizeObserver(measure).observe(scene);
-  new ResizeObserver(measure).observe(columns);
   document.fonts.ready.then(measure);
   // Without continuous animation, the scene is repainted on scroll only.
   addEventListener('scroll',()=>{
