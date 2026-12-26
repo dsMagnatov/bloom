@@ -358,10 +358,11 @@ function createGarden(hill,near,randomSource,makeBlossom) {
   function flowers() {
     stalks.length=0;
     const rng=randomSource(7315);
+    const order=[leftHill,rightHill,crest,leftBank,rightBank];
     function group(line,specs) {
       for(const [f,d,r,len,lean,tilt,form,type,variant] of specs) {
         const x=f*w,y=line(f)*h+d*unit;
-        stalks.push({x,y,form,r:r*unit,len:len*unit,lean,tilt,
+        stalks.push({x,y,form,layer:order.indexOf(line),r:r*unit,len:len*unit,lean,tilt,
           seed:rng()*TAU,tile:makeBlossom(type,form,variant)});
       }
     }
@@ -594,6 +595,93 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     }
   }
 
+  function sheet(paint) {
+    const c=document.createElement('canvas');
+    c.width=hill.width;
+    c.height=hill.height;
+    g=c.getContext('2d');
+    g.setTransform(scale,0,0,scale,0,0);
+    paint();
+    g=base;
+    return c;
+  }
+  // Give every sheet the finished light, shadows and roots wherever it is the
+  // topmost one. What lies hidden under a nearer ridge keeps its plain grass.
+  function split(sheets) {
+    const mask=document.createElement('canvas');
+    mask.width=hill.width;
+    mask.height=hill.height;
+    const m=mask.getContext('2d');
+    sheets.forEach((c,i)=>{
+      m.globalCompositeOperation='copy';
+      m.drawImage(c,0,0);
+      m.globalCompositeOperation='destination-out';
+      for(let j=i+1;j<sheets.length;j++) m.drawImage(sheets[j],0,0);
+      m.globalCompositeOperation='source-in';
+      m.drawImage(hill,0,0);
+      const k=c.getContext('2d');
+      k.resetTransform();
+      k.drawImage(mask,0,0);
+    });
+    // The long middle ridge parts into three mounds that overlap at the foot.
+    const [farLeft,farRight,middle,nearLeft,nearRight]=sheets;
+    pieces=[[farLeft,0],[farRight,1],[mound(middle,.28,.64),2],[mound(middle,-1,.30),5],
+      [mound(middle,.62,2),6],[nearLeft,3],[nearRight,4]];
+  }
+  // Cut a hill between two points of the crest, with grass along its flanks.
+  function mound(source,from,to) {
+    const c=document.createElement('canvas');
+    c.width=source.width;
+    c.height=source.height;
+    const k=c.getContext('2d'),rng=randomSource(floor(911+from*100));
+    k.scale(scale,scale);
+    const flank=(at,side,y)=>(at+side*.27*max(0,min(1,(y/h-.63)/.37))**.75)*w;
+    k.beginPath();
+    k.moveTo(flank(from,-1,0),0);
+    for(let y=0;y<=h;y+=12) k.lineTo(flank(from,-1,y),y);
+    for(let y=h;y>=0;y-=12) k.lineTo(flank(to,1,y),y);
+    k.fill();
+    for(const [at,side] of [[from,-1],[to,1]]) {
+      if(at<0 || at>1) continue;
+      for(let y=.60*h;y<h+20;y+=.55) {
+        const x=flank(at,side,y)-side*rng()*7,q=7+rng()**2*24*(.5+y/h),lean=side*q*(rng()*.9-.12);
+        k.beginPath();
+        k.moveTo(x-1.8,y+3);
+        k.quadraticCurveTo(x+lean*.3,y-q*.7,x+lean,y-q);
+        k.quadraticCurveTo(x+lean*.4+1.5,y-q*.6,x+2.2,y+3);
+        k.fill();
+      }
+    }
+    k.globalCompositeOperation='source-in';
+    k.resetTransform();
+    k.drawImage(source,0,0);
+    return c;
+  }
+  let pieces=[];
+  // Which mound of the middle ridge does a plant stand on?
+  const part3=p=>p.x<.29*w ? 5 : p.x>.63*w ? 6 : 2;
+  // Move a context the way the given ridge has moved. False: it has left.
+  function carry(ctx,layer,width,height) {
+    const s=journey.shift(layer);
+    if(!s) return true;
+    if(s.gone) return false;
+    ctx.translate((s.x+s.pivot)*width,(s.y+1)*height);
+    ctx.rotate(s.tilt);
+    ctx.translate(-s.pivot*width,-height);
+    return true;
+  }
+  function drawLand(ctx,width,height) {
+    if(journey.resting) {
+      ctx.drawImage(hill,0,0,width,height);
+      return;
+    }
+    pieces.forEach(([c,layer])=>{
+      ctx.save();
+      if(carry(ctx,layer,width,height)) ctx.drawImage(c,0,0,width,height);
+      ctx.restore();
+    });
+  }
+
   function build(width,height,vertical) {
     hill.width=width;
     hill.height=height;
@@ -608,16 +696,26 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     brush=null;
     radius=portrait ? 63 : 87;
     rand=randomSource(820);
-    grassland(leftHill,0,.29,132,.61);
-    grassland(rightHill,.46,1,227,.70);
-    rand=randomSource(3971);
-    grassland(crest,0,1,440,1);
-    wildflowers();
-    grassland(leftBank,0,.26,303,1.14);
-    grassland(rightBank,.62,1,337,1.14);
+    // Each ridge is drawn on a sheet of its own, so that it can leave alone.
+    const sheets=[
+      sheet(()=>grassland(leftHill,0,.29,132,.61)),
+      sheet(()=>grassland(rightHill,.46,1,227,.70)),
+      sheet(()=>{
+        rand=randomSource(3971);
+        grassland(crest,0,1,440,1);
+        wildflowers();
+      }),
+      sheet(()=>grassland(leftBank,0,.26,303,1.14)),
+      sheet(()=>grassland(rightBank,.62,1,337,1.14))
+    ];
+    g.save();
+    g.resetTransform();
+    for(const c of sheets) g.drawImage(c,0,0);
+    g.restore();
     grassLight();
     flowers();
     for(const group of [plants,stalks]) for(const p of group) p.bend=p.velocity=0;
+    split(sheets);
     grass=fieldLayer(g,0,h,radius);
     foreground();
     foregroundGrass=fieldLayer(near.getContext('2d'),.52*h,.48*h,radius*1.3);
@@ -629,15 +727,19 @@ function createGarden(hill,near,randomSource,makeBlossom) {
     for(const p of plants) {
       const drift=.122*sin(t*2+p.x*.018)+.061*sin(t*4+p.seed+.013*p.x);
       const kick=impulses(p.x/w,p.y/h);
-      plant(p,drift+kick+p.bend);
+      g.save();
+      if(carry(g,part3(p),w,h)) plant(p,drift+kick+p.bend);
+      g.restore();
     }
     for(const p of stalks) {
       const wind=.046*sin(2*t+p.x*.015)+.028*sin(4*t+p.seed);
       const gust=impulses(p.x/w,p.y/h);
-      bloom(p,wind+.58*gust+p.bend);
+      g.save();
+      if(carry(g,p.layer===2 ? part3(p) : p.layer,w,h)) bloom(p,wind+.58*gust+p.bend);
+      g.restore();
     }
     g.restore();
     g=base;
   }
-  return {build, sway, respond};
+  return {build, sway, respond, drawLand};
 }

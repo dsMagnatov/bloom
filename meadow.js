@@ -629,7 +629,7 @@
   const hill=scene.querySelector('.hill');
   const garden=createGarden(hill,scene.querySelector('.near'),randomSource,makeBlossom);
   const currents=createCurrents(ctx,randomSource,garden);
-  const lens=createLens(scene);
+  const lens=createLens(scene,garden);
   let swimmers=[], drag=null, hover=null, brushPoint=null;
   function drawScene(seconds) {
     const phase=TAU*seconds/loopSeconds;
@@ -670,7 +670,7 @@
       for(let i=swimmers.length-1;i>=0;i--) {
         const b=swimmers[i];
         if(b.front!==front || !onPetal(b,x,y,p.padding)) continue;
-        if(!front && p.y>.44 && hill.getContext('2d')
+        if(!front && p.y>.44 && journey.resting && hill.getContext('2d')
           .getImageData(p.x*hill.width,p.y*hill.height,1,1).data[3]>127) return null;
         return b;
       }
@@ -790,7 +790,8 @@
     const dt=last===null ? 0 : min(.1,max(0,now-last)/1000);
     elapsed=(elapsed+dt)%loopSeconds;
     last = now;
-    garden.respond(brushPoint,dt,reduced.matches);
+    journey.update(dt);
+    garden.respond(journey.resting ? brushPoint : null,dt,reduced.matches);
     drawScene(elapsed);
     if(!reduced.matches) frame = requestAnimationFrame(tick);
   }
@@ -826,6 +827,7 @@
     refresh();
   });
   reduced.addEventListener('change',refresh);
+  scene.addEventListener('journey',redrawIfPaused);
   document.addEventListener('visibilitychange',refresh);
   new IntersectionObserver(([entry])=>{
     if(inView===entry.isIntersecting) return;
