@@ -16,11 +16,12 @@ const lensLook={
 function createLens(scene,garden) {
   const {min,max,round,sqrt}=Math;
   const look=lensLook;
+  const find=name=>scene.querySelector(name);
   let w=0,h=0,scale=1,quality=1;
   const canvas=document.createElement('canvas');
   canvas.className='lens';
   canvas.setAttribute('aria-hidden','true');
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false});
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false});
   const flat=document.createElement('canvas');
   const g=flat.getContext('2d',{alpha:false});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,7 +32,8 @@ function createLens(scene,garden) {
   const shared=`
     precision highp float;
     varying vec2 q;
-    uniform sampler2D garden,branches,times,swimmers;
+    uniform sampler2D garden,branches,times,swimmers,nearest;
+    uniform float passing;
     uniform float grow,land;
     uniform float aspect,waveTime,netTime,shaftTime;
     uniform float bend,zoom,swell,swellSize,net,netSize,air,shafts,shaftX,shaftWidth,tint,rim,split,light,colour;
@@ -82,6 +84,12 @@ function createLens(scene,garden) {
     }
     void main(){
       vec2 p=q,s=swim(p);
+      // Second pass: nothing but the flowers that swim in front of the text.
+      float mine=1.;
+      if(passing>.5) {
+        mine=texture2D(nearest,s*.5+.5).a;
+        if(mine<.01) {gl_FragColor=vec4(0);return;}
+      }
       float r2=dot(p,p)*.5;
       // Colours separate towards the rim of the glass.
       vec2 fringe=p*r2*.01*split;
@@ -126,7 +134,7 @@ function createLens(scene,garden) {
         // The flowers swim in front of the branches.
         c=mix(c,bare,texture2D(swimmers,s*.5+.5).a);
       }
-      gl_FragColor=vec4(c,1);
+      gl_FragColor=vec4(c*mine,mine);
     }`;
   const numbers=Object.keys(look).filter(k=>!['titleSize','titleY','water','swellSpeed','netSpeed','shaftSpeed'].includes(k));
   const clock={waveTime:12,netTime:12,shaftTime:12};
@@ -172,6 +180,40 @@ function createLens(scene,garden) {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,over);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     gl.activeTexture(gl.TEXTURE0);
+  }
+  // Some flowers pass in front of the text. The nearer half of them is painted
+  // once more on a clear canvas that lies above it.
+  const ahead=document.createElement('canvas'),front=ahead.getContext('2d');
+  ahead.className='passing';
+  ahead.setAttribute('aria-hidden','true');
+  find('.story').append(ahead);
+  const cut=document.createElement('canvas'),cutter=cut.getContext('2d');
+  let passed=false;
+  function passBy() {
+    if(!journey.reading) {
+      if(passed) ahead.width=ahead.height=1;
+      passed=false;
+      return;
+    }
+    passed=true;
+    const {width,height}=lens.active ? canvas : flat;
+    if(ahead.width!==width || ahead.height!==height) Object.assign(ahead,{width,height});
+    else front.clearRect(0,0,width,height);
+    if(!lens.active) {
+      front.drawImage(find('.blooms'),0,0,width,height);
+      return;
+    }
+    const w2=round(flat.width/2),h2=round(flat.height/2);
+    if(cut.width!==w2 || cut.height!==h2) Object.assign(cut,{width:w2,height:h2});
+    else cutter.clearRect(0,0,w2,h2);
+    cutter.drawImage(find('.blooms'),0,0,w2,h2);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cut);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.activeTexture(gl.TEXTURE0);
+    pour(bend,1);
+    front.drawImage(canvas,0,0);
   }
   // The same growth without a shader: a small mask, refreshed as it changes.
   let mask=null,grown=null;
@@ -222,7 +264,7 @@ function createLens(scene,garden) {
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return null;
     const at={};
-    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land']) at[name]=gl.getUniformLocation(program,name);
+    for(const name of [...numbers,...Object.keys(clock),'aspect','water','grow','land','passing']) at[name]=gl.getUniformLocation(program,name);
     return {program,at};
   }
   function setup() {
@@ -234,7 +276,7 @@ function createLens(scene,garden) {
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-    ['garden','branches','times','swimmers','glow'].forEach((name,unit)=>{
+    ['garden','branches','times','swimmers','glow','nearest'].forEach((name,unit)=>{
       const texture=gl.createTexture();
       gl.activeTexture(gl.TEXTURE0+unit);
       gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -249,8 +291,9 @@ function createLens(scene,garden) {
     gl.activeTexture(gl.TEXTURE0);
     return true;
   }
-  function pour({program,at}) {
+  function pour({program,at},passing=0) {
     gl.useProgram(program);
+    gl.uniform1f(at.passing,passing);
     for(const name in clock) gl.uniform1f(at[name],clock[name]);
     for(const name of numbers) gl.uniform1f(at[name],look[name]);
     gl.uniform1f(at.aspect,w/h);
@@ -284,7 +327,6 @@ function createLens(scene,garden) {
 
   // Layers that never change are drawn once per size.
   let sky,shade,still=[];
-  const find=name=>scene.querySelector(name);
   function layer(x,y,width,height,paint) {
     const c=document.createElement('canvas');
     c.width=max(1,Math.ceil(width*scale));
@@ -467,6 +509,7 @@ function createLens(scene,garden) {
       leaving(still[2],-.34,.42);
       leaving(still[3],.32,-.42);
       if(!lens.active) {
+        passBy();
         scene.classList.add('lensed');
         return;
       }
@@ -479,6 +522,7 @@ function createLens(scene,garden) {
       clock.shaftTime+=dt*look.shaftSpeed;
       shine();
       gl.viewport(0,0,canvas.width,canvas.height);
+      passBy();
       pour(bend);
       scene.classList.add('lensed');
       pace(now);

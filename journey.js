@@ -25,7 +25,7 @@ const journey=(()=>{
     else columns.style.opacity=((1-k)**1.6).toFixed(3);
   }
   const state={
-    left:0,right:0,centre:0,near:0,ornaments:0,title:0,grow:0,
+    left:0,right:0,centre:0,near:0,ornaments:0,title:0,grow:0,reading:false,
     // Which parts of the hills are still on stage?
     get land() {return 1-state.centre;},
     get resting() {return state.left+state.right+state.centre===0;},
@@ -92,6 +92,7 @@ const journey=(()=>{
       const coming=1-span(TEXT,TEXT+RISE,t),going=span(END-FADE,END-.04,t);
       dissolve(going || coming);
     }
+    state.reading=inside || lit>.02;
     const open=smooth(span(back+1.55,back+2.35,t));
     show(player,open);
     player.style.setProperty('--rise',((1-open)*46).toFixed(1)+'px');

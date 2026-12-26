@@ -541,7 +541,9 @@
     // Account for the longest hanging petal, even during a full stroke.
     // The path wraps only after the whole swimmer has cleared the frame.
     const route=routes[trackId];
-    const front=side==='front' || route.lift>0;
+    // While the hills are away, two of the distant ones pass before the text.
+    const passes=(trackId===0 || trackId===3) && journey.centre>=1;
+    const front=side==='front' || route.lift>0 || passes;
     const extent = 1.36*unit*r/h+.01;
     const start = route.y ?? y0;
     const span = extent + (side==='front' ? 1.10 : max(.89,y0+.025,start+.025));
@@ -681,7 +683,7 @@
     scene.style.cursor=drag ? 'grabbing' : hover && pick(hover) ? 'grab' : '';
   }
   function redrawIfPaused() {
-    if(reduced.matches) {
+    if(reduced.matches && !frame) {
       garden.respond(brushPoint,0,true);
       drawScene(elapsed);
     }
@@ -771,7 +773,7 @@
     try { draw = renderer(gl); }
     catch (error) { console.warn(error); }
   }
-  const drawOnCPU = !draw;
+  let drawOnCPU = !draw;
   if (drawOnCPU) {
     if (gl) {
       const fresh = canvas.cloneNode(false);
@@ -788,17 +790,18 @@
   let elapsed = 0, last = null, frame = 0, inView = true;
   function tick(now) {
     // Fast displays do not need more than about sixty pictures a second.
-    if(last!==null && now-last<12.5 && !reduced.matches) {
+    if(last!==null && now-last<12.5) {
       frame=requestAnimationFrame(tick);
       return;
     }
     const dt=last===null ? 0 : min(.1,max(0,now-last)/1000);
-    elapsed=(elapsed+dt)%loopSeconds;
+    // Where less motion is asked for, the flowers still drift, but slowly.
+    elapsed=(elapsed+dt*(reduced.matches ? .45 : 1))%loopSeconds;
     last = now;
     journey.update(dt);
     garden.respond(journey.resting ? brushPoint : null,dt,reduced.matches);
     drawScene(elapsed);
-    if(!reduced.matches) frame = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
   }
   // Only the very first landscape is built in slices, behind the preloader.
   let raising=null,built='';
@@ -855,8 +858,22 @@
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
     cancelAnimationFrame(frame);
+    // Some older graphics chips never give the context back. Carry on without.
+    setTimeout(()=>{
+      if(!gl.isContextLost() || drawOnCPU) return;
+      const fresh=canvas.cloneNode(false);
+      canvas.replaceWith(fresh);
+      canvas=fresh;
+      draw=softwareRenderer(canvas.getContext('2d'));
+      drawOnCPU=true;
+      pixelBudget=900000;
+      initialized=false;
+      built='';
+      refresh();
+    },1500);
   });
   canvas.addEventListener('webglcontextrestored',()=>{
+    if(drawOnCPU) return;
     draw = renderer(gl);
     refresh();
   });
@@ -867,12 +884,12 @@
     if(inView===entry.isIntersecting) return;
     inView = entry.isIntersecting;
     refresh();
-  }).observe(canvas);
+  }).observe(scene);
   // Keep the current composition visible while a browser toolbar or window
   // is changing size. Rebuild the terrain once at the final dimensions.
   new ResizeObserver(()=>{
     clearTimeout(resizeTimer);
     resizeTimer=setTimeout(refresh,110);
-  }).observe(canvas);
+  }).observe(scene);
   refresh();
 })();

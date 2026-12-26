@@ -99,9 +99,9 @@
     }
     const dt=last ? now-last : 16;
     last=now;
-    if(!reduced.matches) {
+    {
       if(dt<400) cost+=(dt-cost)*.04;
-      turn=(turn+Math.min(100,dt)/1000*Math.PI*2/11)%(Math.PI*2);
+      turn=(turn+Math.min(100,dt)/1000*Math.PI*2/(reduced.matches ? 26 : 11))%(Math.PI*2);
       paint();
     }
     requestAnimationFrame(tick);
