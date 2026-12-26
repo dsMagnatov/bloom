@@ -14,6 +14,8 @@ python3 -m http.server 3000 --bind 127.0.0.1
 
 Open [Bloom](http://127.0.0.1:3000/). The site is static and requires no build step.
 
+Before committing a change to any script, run `./release.sh`. It renews the version in the script tags, so browsers do not mix old and new files.
+
 ## Source
 
 - `index.html` contains the interface, lettering, breathing timer and audio.
