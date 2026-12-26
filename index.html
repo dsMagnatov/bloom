@@ -58,12 +58,13 @@
       .control svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       #menu{display:none}
 
-      /* Lettering behind the hills. The script floats in front of the capitals. */
+      /* Lettering behind the hills. The script fades out towards
+         the grass; its wide padding keeps the swashes inside the mask. */
       h1{--s:min(13.2vw,23.6dvh);position:absolute;left:0;right:0;top:21dvh;margin:0;font-size:var(--s);font-weight:400;line-height:1;text-align:center;white-space:nowrap;pointer-events:none}
       h1 span{display:block;color:#fff}
       .caps span{font-family:var(--serif);font-style:italic;letter-spacing:-.025em;padding:.02em .1em .1em}
-      .script{margin:-.37em 0 0 -.4em}
-      .script span{font-family:Ballet,cursive;font-size:1.06em;line-height:1.1;padding:.12em .3em .3em;-webkit-text-stroke:.007em #fff}
+      .script{display:flow-root;margin:-.34em 0 0 -.4em}
+      .script span{font-family:Ballet,cursive;font-size:1.06em;line-height:1.1;padding:.62em .6em .8em;margin:-.5em -.3em -.5em;-webkit-text-stroke:.007em #fff;--fade:linear-gradient(180deg,#000 38%,#0000 70%);-webkit-mask-image:var(--fade);mask-image:var(--fade)}
 
       .stars{position:absolute;inset:0;pointer-events:none;color:white}
       .stars i{position:absolute;width:var(--size);aspect-ratio:1;background:currentColor;clip-path:polygon(50% 0,58% 32%,66% 41%,100% 50%,66% 58%,58% 67%,50% 100%,42% 67%,33% 58%,0 50%,33% 41%,42% 32%)}
@@ -74,17 +75,8 @@
 
       .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 66%,#0c162970 88%,#0c1629a6)}
 
-      /* Editorial notes, scattered on a loose grid */
-      .note{position:absolute;margin:0;pointer-events:none;font-size:clamp(12px,.98vw,16px);line-height:1.42;font-weight:500;letter-spacing:-.01em;text-wrap:pretty;color:#fff}
-      .note.big{font-size:clamp(15px,1.4vw,23px);line-height:1.2;font-weight:600;letter-spacing:-.03em}
-      .note.serif{font-family:var(--serif);font-weight:400;font-size:clamp(25px,2.9vw,50px);line-height:1;letter-spacing:-.02em}
-      .n1{left:40%;bottom:calc(6dvh + 5.4em/2.9);width:7em}
-      .n2{left:40%;bottom:6dvh;width:17em;text-wrap:balance}
-      .n3{left:62%;bottom:6dvh;width:10em}
-
       .action{background:var(--butter);margin:auto;border-radius:60px;padding:0 34px;height:58px;font-weight:700;font-size:16px;gap:17px;box-shadow:0 4px 24px #2a112430}
       .action:hover{background:#fffbcf;transform:translateY(-3px) scale(1.035)}
-      .start{position:absolute;right:var(--edge);bottom:6dvh}
       dialog{padding:40px 32px 32px;width:min(380px,76vw);max-height:78dvh;background:linear-gradient(150deg,#fffaf7,#f7e6fa);color:var(--ink);border:0;border-radius:36px;text-align:center;box-shadow:0 12px 70px #311e4133}
       dialog::backdrop{background:#28112f44;backdrop-filter:blur(9px)}
       h2{font:400 46px/1 var(--serif);letter-spacing:-.025em;margin:6px 0 18px}
@@ -104,16 +96,8 @@
       @media(max-aspect-ratio:9/10){
         h1{--s:min(18.2vw,17dvh);top:32dvh}.script{margin:-.26em 0 0 0}#expand{display:none}
         .thorn{width:min(44.4vw,26.4dvh);bottom:12dvh}.wire{width:min(40.8vw,24dvh)}
-        .note{font-size:clamp(13px,1.9vw,18px)}.note.big{font-size:clamp(16px,2.7vw,26px)}.note.serif{font-size:clamp(26px,5vw,50px)}
-        .note{left:auto;right:var(--edge);text-align:right}
-        .n1{bottom:calc(4dvh + 158px)}.n2{bottom:calc(4dvh + 82px);width:15em;text-wrap:balance}
-        .n3{left:var(--edge);right:auto;bottom:calc(4dvh + 8px);text-align:left}
-        .start{bottom:4dvh}
       }
-      @media(max-height:560px){
-        .n1,.n3{display:none}.action.start{height:46px;padding-inline:24px;font-size:14px}
-        header{top:8px}
-      }
+      @media(max-height:560px){header{top:8px}}
       @media(prefers-reduced-motion:reduce){button{transition:none}}
     </style>
 </head>
@@ -132,13 +116,10 @@
     <canvas class="hill" aria-hidden="true"></canvas>
     <canvas class="currents" aria-hidden="true"></canvas>
     <canvas class="blooms" aria-hidden="true"></canvas>
-    <img class="chrome thorn" data-depth="34" src="chrome-thorn.webp" width="1440" height="1440" alt="" draggable="false">
     <canvas class="near" aria-hidden="true"></canvas>
     <div class="shade"></div>
+    <img class="chrome thorn" data-depth="34" src="chrome-thorn.webp" width="1440" height="1440" alt="" draggable="false">
     <img class="chrome wire" data-depth="26" src="chrome-wire.webp" width="1469" height="1040" alt="" draggable="false">
-    <p class="note serif n1">The grass is in no rush.</p>
-    <p class="note n2">Sit down for a minute. The work will still be there, and you will meet it softer.</p>
-    <p class="note big n3">Hold a flower.<br>Then let it go.</p>
     <header>
       <nav id="nav" aria-label="Menu">
         <button data-view="about">The garden</button><button data-view="sessions">Practices</button><button data-view="help">How it works</button>
@@ -150,7 +131,6 @@
         <button class="control" id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
       </div>
     </header>
-    <button class="action start" data-min="1">Take a break</button>
     <dialog aria-labelledby="heading">
       <button class="close" aria-label="Close">×</button>
       <h2 id="heading"></h2>
