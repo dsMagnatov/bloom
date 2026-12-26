@@ -27,7 +27,7 @@ Before committing a change to any script, run `./release.sh`. It renews the vers
 - `journey.js` turns the scroll position into the timeline of the scene: exit, chrome growth, text, return, player.
 - `star.js` ray marches the chrome star; `player.js` runs the music player.
 - `branches-*.webp` are the chrome branches. Each `-map.webp` stores when every pixel grows in.
-- `music/` holds three original ambient tracks, synthesized for this page.
+- `music/` holds three original ambient tracks, synthesized for this page. `music/phone/` holds brighter mixes for phone speakers.
 - `loader.js` shows the counting preloader and hands over to the scene.
 - `melt.js` dissolves the headline and the poster text like ink in water.
 - `ornament.js` moves the lettering and chrome layers with the pointer.

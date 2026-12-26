@@ -1,6 +1,30 @@
 'use strict';
 
 // Player for the three meditation tracks (original music, made for this page).
+// The side switch of an iPhone also silences web pages. Sound that somebody has
+// asked for is playback, not an effect. Call this from a tap.
+const hearable=(()=>{
+  let quiet=null;
+  return ()=>{
+    if(navigator.audioSession) {
+      try { navigator.audioSession.type='playback'; } catch {}
+      return;
+    }
+    if(quiet || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !navigator.maxTouchPoints) return;
+    // Before iOS 16.4: a silent looping file moves the page to that channel.
+    const n=4000,view=new DataView(new ArrayBuffer(44+n));
+    const text=(at,s)=>[...s].forEach((c,i)=>view.setUint8(at+i,c.charCodeAt(0)));
+    text(0,'RIFF');view.setUint32(4,36+n,true);text(8,'WAVEfmt ');
+    view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+    view.setUint32(24,8000,true);view.setUint32(28,8000,true);
+    view.setUint16(32,1,true);view.setUint16(34,8,true);text(36,'data');view.setUint32(40,n,true);
+    for(let i=0;i<n;i++) view.setUint8(44+i,128);
+    quiet=new Audio(URL.createObjectURL(new Blob([view],{type:'audio/wav'})));
+    quiet.loop=true;
+    quiet.play().catch(()=>{quiet=null;});
+  };
+})();
+
 (()=>{
   const tracks=[
     {title:'Slow Tide',file:'music/slow-tide.mp3',length:160,note:'Warm chords over waves that rise for four and fall for six',
@@ -15,6 +39,8 @@
   audio.preload='none';
   const play=find('.play'),seek=find('.seek'),wave=find('.wave'),list=find('.tracks');
   const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  // Phone speakers hardly play anything below 400 Hz: they get their own mix.
+  const phone=matchMedia('(pointer: coarse)').matches && Math.min(screen.width,screen.height)<600;
   let current=0,dragging=false;
   const length=()=>Number.isFinite(audio.duration) ? audio.duration : tracks[current].length;
 
@@ -49,9 +75,10 @@
   function load(i) {
     current=(i+tracks.length)%tracks.length;
     const track=tracks[current];
-    audio.src=track.file;
+    audio.src=phone ? track.file.replace('music/','music/phone/') : track.file;
     find('.title').textContent=track.title;
     find('.about').textContent=track.note;
+    root.classList.remove('failed');
     find('.count').textContent=(current+1)+' / '+tracks.length;
     const d=track.bars.map((v,i)=>'M'+(i*5+1.5)+' '+(50-v*.48).toFixed(1)+'V'+(50+v*.48).toFixed(1)).join('');
     for(const path of wave.querySelectorAll('path')) path.setAttribute('d',d);
@@ -68,10 +95,14 @@
     play.setAttribute('aria-label',audio.paused ? 'Play' : 'Pause');
   }
   async function start() {
+    hearable();
     try { await audio.play(); }
     catch(error) {
       // A quick switch to another track interrupts the first request.
-      if(error.name!=='AbortError') find('.about').textContent='This track could not be played, try another one';
+      if(error.name!=='AbortError') {
+        find('.about').textContent='This track could not be played, try another one';
+        root.classList.add('failed');
+      }
     }
     state();
   }
