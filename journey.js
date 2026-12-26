@@ -19,7 +19,8 @@ const journey=(()=>{
   let view=1,goal=0,at=-1;
   // Words dissolve one by one, in a scattered order.
   const words=[];
-  for(const el of columns.querySelectorAll('h2,p')) {
+  words.push(...columns.querySelectorAll('h2 span'));
+  for(const el of columns.querySelectorAll('p')) {
     el.innerHTML=el.textContent.trim().split(/\s+/).map(word=>'<span>'+word+'</span>').join(' ');
     words.push(...el.children);
   }
@@ -61,11 +62,6 @@ const journey=(()=>{
   }
   function measure() {
     view=scene.clientHeight || innerHeight;
-    // The whole text has to fit under the star at once.
-    const room=columns.parentElement.clientHeight-view*.06;
-    let fit=1;
-    columns.style.setProperty('--fit',fit);
-    while(columns.offsetHeight>room && fit>.7) columns.style.setProperty('--fit',fit-=.03);
     track.style.height=(END+3.2)*view+'px';
     at=-1;
     read();
